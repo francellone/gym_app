@@ -11,6 +11,7 @@ import PendingFormsBanner from '@/features/forms/components/PendingFormsBanner'
 import { useNoteThreadUnread } from '@/features/notes/hooks/useNoteThreadUnread'
 import ViewSwitchButton from '@/features/auth/components/ViewSwitchButton'
 import { CelebrationProvider } from '@/features/milestones/CelebrationContext'
+import { useSyncTimezone } from '@/features/checkin/useSyncTimezone'
 
 // i18n (doc 46): labels como keys de traducción, se resuelven con t() en render
 const navItems = [
@@ -27,6 +28,8 @@ export default function StudentLayout() {
   const { t } = useTranslation()
   // Badge de no-leídas en el item Notas (suscripción realtime a note_threads)
   const { count: unreadNotes } = useNoteThreadUnread(profile?.id, 'student')
+  // v83: zona horaria del celular → el check-in del sábado sale a su hora.
+  useSyncTimezone(profile?.id)
 
   return (
     // Celebraciones de hitos (v55): la cola vive acá para que los hitos

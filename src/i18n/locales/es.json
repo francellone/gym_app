@@ -1615,7 +1615,10 @@
       "valueSecondsAtWeight": "{{value}} s con {{weight}} kg",
       "answer": "Contestar",
       "wellbeingYou": "Contaste cómo llegás",
-      "wellbeing": "{{name}} contó cómo llega"
+      "wellbeing": "{{name}} contó cómo llega",
+      "checkinPrompt": "¡Semana lista! Contale a tu coach cómo te fue en tu check-in.",
+      "checkinPromptCoach": "Le llega el check-in semanal.",
+      "checkinGo": "Ir a mi check-in"
     },
     "weekQuestion": {
       "v0": "¡Otra semana completa! ¿Cómo te sentiste con las cargas y los ejercicios?",
@@ -1684,6 +1687,35 @@
       "inMessages": "Buscar “{{q}}” en los mensajes",
       "exercises": "Ejercicios de esta conversación",
       "noExercises": "Ningún ejercicio con ese nombre."
+    }
+  },
+  "checkin": {
+    "cta": {
+      "weekly": "Hacer mi check-in (1 min)",
+      "planEnd": "Completar el cierre de tu plan"
+    },
+    "config": {
+      "title": "Formularios automáticos",
+      "subtitle": "Se mandan solos. Desde acá elegís cuáles, y seguís mandando a mano los puntuales, como el de dolor.",
+      "weeklyLabel": "Check-in semanal",
+      "anchorOnly": "Solo la pregunta fija",
+      "weeklyOff": "No mandar check-in",
+      "weeklyHint": "Sale cuando la persona completa sus días de la semana o el sábado a las 17 h de su zona horaria. En la última semana del plan sale el fin de plan en su lugar.",
+      "anchorNote": "Siempre va primera la pregunta fija \"¿Cómo te sentiste esta semana?\" (1 a 5) y al final un comentario opcional.",
+      "tooMany_one": "Esta plantilla tiene {{count}} pregunta. Para que se responda en un minuto, conviene hasta {{max}}.",
+      "tooMany_other": "Esta plantilla tiene {{count}} preguntas. Para que se responda en un minuto, conviene hasta {{max}}.",
+      "planEndLabel": "Formulario de fin de plan",
+      "planEndNone": "No mandar",
+      "planEndHint": "Le llega en la última semana de cada plan. Si para un plan mandás otro cierre a mano, el automático no sale.",
+      "saving": "Guardando…",
+      "saved": "Guardado",
+      "saveError": "No se pudo guardar. Probá de nuevo."
+    },
+    "toggle": {
+      "title": "Check-in semanal automático",
+      "on": "Activado para esta persona",
+      "off": "Apagado para esta persona",
+      "error": "No se pudo cambiar. Probá de nuevo."
     }
   }
 }

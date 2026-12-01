@@ -141,7 +141,7 @@ export default function useCoachAlerts() {
               supabase
                 .from('intake_form_assignments')
                 .select(
-                  'id, student_id, template_id, status, sent_at, scheduled_for, completed_at, template:intake_form_templates!template_id(name)'
+                  'id, student_id, template_id, status, trigger_type, sent_at, scheduled_for, completed_at, template:intake_form_templates!template_id(name)'
                 )
                 // Trae también los completados (2026-11-25): un formulario
                 // más nuevo de la misma plantilla apaga la alerta del viejo.

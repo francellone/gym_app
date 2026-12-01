@@ -283,13 +283,16 @@
       "scheduled": "Programado",
       "pending": "Pendiente",
       "inProgress": "En progreso",
-      "completed": "Respondido"
+      "completed": "Respondido",
+      "expired": "Vencido"
     },
     "defaultName": "Formulario de seguimiento",
     "trigger": {
       "manual": "Envío manual",
       "onWeek": "Semana {{week}} del plan",
-      "onPlanEnd": "Cierre del plan"
+      "onPlanEnd": "Cierre del plan",
+      "autoWeekly": "Check-in semanal · semana del {{date}}",
+      "autoPlanEnd": "Cierre del plan (automático)"
     },
     "emptyTitle": "Todavía no le enviaste formularios de seguimiento.",
     "emptyHint": "Andá a \"Seguimiento\" en el menú lateral para crear y enviar uno.",

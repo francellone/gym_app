@@ -1615,7 +1615,10 @@
       "valueSecondsAtWeight": "{{value}} s with {{weight}} kg",
       "answer": "Answer",
       "wellbeingYou": "You shared how you feel",
-      "wellbeing": "{{name}} shared how they feel"
+      "wellbeing": "{{name}} shared how they feel",
+      "checkinPrompt": "Week done! Tell your coach how it went in your check-in.",
+      "checkinPromptCoach": "Their weekly check-in goes out.",
+      "checkinGo": "Go to my check-in"
     },
     "weekQuestion": {
       "v0": "Another week done! How did the loads and exercises feel?",
@@ -1684,6 +1687,35 @@
       "inMessages": "Search “{{q}}” in messages",
       "exercises": "Exercises in this conversation",
       "noExercises": "No exercise with that name."
+    }
+  },
+  "checkin": {
+    "cta": {
+      "weekly": "Do my check-in (1 min)",
+      "planEnd": "Complete your plan wrap-up"
+    },
+    "config": {
+      "title": "Automatic forms",
+      "subtitle": "They go out on their own. Choose which ones here, and keep sending one-off forms by hand, like the pain form.",
+      "weeklyLabel": "Weekly check-in",
+      "anchorOnly": "Only the fixed question",
+      "weeklyOff": "Don't send check-ins",
+      "weeklyHint": "It goes out when the person completes their days for the week, or on Saturday at 5 pm in their time zone. In the plan's last week, the plan wrap-up goes out instead.",
+      "anchorNote": "The fixed question \"How did you feel this week?\" (1 to 5) always comes first, with an optional comment at the end.",
+      "tooMany_one": "This template has {{count}} question. To keep it to one minute, use up to {{max}}.",
+      "tooMany_other": "This template has {{count}} questions. To keep it to one minute, use up to {{max}}.",
+      "planEndLabel": "Plan wrap-up form",
+      "planEndNone": "Don't send",
+      "planEndHint": "It arrives in the last week of each plan. If you send a different wrap-up by hand for a plan, the automatic one doesn't go out.",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveError": "Couldn't save. Try again."
+    },
+    "toggle": {
+      "title": "Automatic weekly check-in",
+      "on": "On for this person",
+      "off": "Off for this person",
+      "error": "Couldn't change it. Try again."
     }
   }
 }

@@ -90,6 +90,8 @@ export default function StudentFormsTab({ studentId }) {
       pending: { labelKey: 'pending', cls: 'bg-amber-100 text-amber-800', Icon: AlertCircle },
       in_progress: { labelKey: 'inProgress', cls: 'bg-yellow-100 text-yellow-800', Icon: Clock },
       completed: { labelKey: 'completed', cls: 'bg-green-100 text-green-800', Icon: CheckCircle },
+      // v83: un check-in sin responder vence cuando sale el de la semana siguiente.
+      expired: { labelKey: 'expired', cls: 'bg-gray-100 text-gray-600', Icon: Clock },
     }
     const info = map[status] || map.pending
     const Icon = info.Icon
@@ -103,6 +105,7 @@ export default function StudentFormsTab({ studentId }) {
   }
 
   function nameOf(a) {
+    if (a.trigger_type === 'auto_weekly' && a.form_snapshot?.name) return a.form_snapshot.name
     return (
       a.intake_form_templates?.name ||
       a.form_snapshot?.name ||
@@ -115,6 +118,20 @@ export default function StudentFormsTab({ studentId }) {
     if (a.trigger_type === 'on_week')
       return t('coach.students.forms.trigger.onWeek', { week: a.trigger_config?.week ?? '?' })
     if (a.trigger_type === 'on_plan_end') return t('coach.students.forms.trigger.onPlanEnd')
+    if (a.trigger_type === 'auto_weekly') {
+      const [y, m, d] = String(a.period_start || '')
+        .split('-')
+        .map(Number)
+      const date =
+        y && m && d
+          ? new Date(y, m - 1, d).toLocaleDateString(i18n.language, {
+              day: 'numeric',
+              month: 'numeric',
+            })
+          : '?'
+      return t('coach.students.forms.trigger.autoWeekly', { date })
+    }
+    if (a.trigger_type === 'auto_plan_end') return t('coach.students.forms.trigger.autoPlanEnd')
     return ''
   }
 
@@ -140,7 +157,7 @@ export default function StudentFormsTab({ studentId }) {
     <div className="space-y-2">
       {assignments.map((a) => {
         const sub = submissions[a.id]
-        const canCancel = a.status !== 'completed'
+        const canCancel = a.status !== 'completed' && a.status !== 'expired'
         return (
           <div
             key={a.id}

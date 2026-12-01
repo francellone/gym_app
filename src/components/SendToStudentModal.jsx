@@ -21,14 +21,18 @@ import { useState, useEffect, useMemo } from 'react'
 import { useTranslation, Trans } from 'react-i18next'
 import { supabase } from '../lib/supabase'
 import { countVisibleQuestions } from '../features/forms/intake/schema/resolve-form-language.js'
+import { localMidnightISO } from '../features/checkin/checkin'
 import { X, Send, CheckCircle, AlertCircle, Calendar, ChevronRight } from 'lucide-react'
 
 // Textos en coach.students.send.lang.* y coach.students.send.trigger.<id>.*
 const LANG_CODES = ['es', 'en']
 
+// v83: se sacó "En la semana N del plan". El check-in semanal ahora sale
+// solo (Seguimiento → Formularios automáticos) y programar semana por semana
+// confundía. "Al cierre del plan" queda para un cierre puntual: reemplaza al
+// automático de ese plan.
 const TRIGGER_OPTIONS = [
   { id: 'manual', key: 'manual' },
-  { id: 'on_week', key: 'onWeek' },
   { id: 'on_plan_end', key: 'onPlanEnd' },
 ]
 
@@ -157,7 +161,9 @@ export default function SendToStudentModal({
     if (!planAssignment) return null
     if (triggerType === 'on_week') {
       if (!planAssignment.start_date) return null
-      const d = new Date(planAssignment.start_date)
+      const start = localMidnightISO(planAssignment.start_date)
+      if (!start) return null
+      const d = new Date(start)
       d.setDate(d.getDate() + weekN * 7)
       return d.toISOString()
     }
@@ -166,7 +172,7 @@ export default function SendToStudentModal({
       // end_date (cierre real), que en un plan vivo siempre es null, así
       // que este trigger nunca programó nada.
       if (!planAssignment.expected_end_date) return null
-      return new Date(planAssignment.expected_end_date).toISOString()
+      return localMidnightISO(planAssignment.expected_end_date)
     }
     return null
   }

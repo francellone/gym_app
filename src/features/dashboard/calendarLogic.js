@@ -517,6 +517,8 @@ export function computeCalendarEvents(
   for (const f of extras.forms || []) {
     const student = studentById.get(f.student_id)
     if (!student) continue
+    // v83: un check-in vencido (salió el de la semana siguiente) no va.
+    if (f.status === 'expired') continue
     const formTitle = f.template?.name || null
     const base = {
       studentId: f.student_id,

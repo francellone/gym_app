@@ -80,7 +80,11 @@ export default function FormsListPage() {
     // Nombre traducido si el snapshot trae name_i18n (plantillas bilingües).
     return (
       resolveTemplateName(
-        assignment.intake_form_templates?.name,
+        // v83: el check-in semanal se llama "Check-in semanal" aunque use
+        // una plantilla de la coach.
+        assignment.trigger_type === 'auto_weekly'
+          ? assignment.form_snapshot?.name
+          : assignment.intake_form_templates?.name,
         assignment.form_snapshot,
         i18n.language
       ) ||

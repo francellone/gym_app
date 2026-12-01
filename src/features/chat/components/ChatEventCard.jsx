@@ -3,6 +3,7 @@
 // promedio de bienestar de esa semana. Texto por kind+payload (i18n).
 
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import {
   CheckCircle2,
   Trophy,
@@ -12,12 +13,14 @@ import {
   CalendarCheck,
   SkipForward,
   CornerUpLeft,
+  ClipboardCheck,
   CheckCheck,
   Undo2,
 } from 'lucide-react'
 import { WELLBEING_METRICS } from '@/features/wellbeing/wellbeingMetrics'
 import { weeklyWellbeing, weekStartOfEvent, weekQuestionKey } from '../chatModel'
 import { eventTitle, eventDetail, fmtNumber } from '../chatText'
+import { isCheckinEraWeekEvent } from '@/features/checkin/checkin'
 
 const TONE = {
   day_complete: { Icon: CalendarCheck, cls: 'bg-green-100 text-green-700' },
@@ -86,6 +89,9 @@ export default function ChatEventCard({
   const title = eventTitle(t, event, { viewerRole, name, exerciseName, lng: i18n.language })
   const detail = eventDetail(t, event, i18n.language)
   const isWeek = event.kind === 'week_complete'
+  // v83: desde el check-in semanal, la celebración lleva al check-in en vez
+  // de hacer una pregunta abierta (de 56, se respondió 1).
+  const checkinEra = isCheckinEraWeekEvent(event)
   const summary = isWeek ? weeklyWellbeing(wellbeingLogs || [], weekStartOfEvent(event)) : null
   const emoji = isWeek || event.kind === 'plan_complete' ? '🎉 ' : ''
 
@@ -153,9 +159,24 @@ export default function ChatEventCard({
             <Leaf size={12} aria-hidden="true" />
             {viewerRole === 'student' ? t('chat.event.fromCoach') : t('chat.event.automatic')}
           </p>
-          <p className="break-words">{t(weekQuestionKey(event))}</p>
+          <p className="break-words">
+            {checkinEra
+              ? viewerRole === 'student'
+                ? t('chat.event.checkinPrompt')
+                : t('chat.event.checkinPromptCoach')
+              : t(weekQuestionKey(event))}
+          </p>
           <WellbeingGrid summary={summary} />
-          {onAnswerQuestion && (
+          {checkinEra && viewerRole === 'student' && (
+            <Link
+              to="/student/forms"
+              className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1.5 border border-salvia-600 text-salvia-800 bg-white text-xs font-medium min-h-[32px]"
+            >
+              <ClipboardCheck size={12} aria-hidden="true" />
+              {t('chat.event.checkinGo')}
+            </Link>
+          )}
+          {onAnswerQuestion && !checkinEra && (
             <button
               type="button"
               onClick={() => onAnswerQuestion(event)}

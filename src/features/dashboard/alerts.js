@@ -320,6 +320,9 @@ export function computeFormsUnanswered(students, forms, today = new Date()) {
   const byStudent = new Map()
   for (const f of forms || []) {
     if (f.status === 'completed' || f.completed_at) continue
+    // v83: un check-in que venció ya no se puede responder, y el check-in
+    // semanal sin responder no es esta alerta (sale uno cada semana).
+    if (f.status === 'expired' || f.trigger_type === 'auto_weekly') continue
     const d = formArrival(f)
     if (!d || d > todayD) continue
     const days = daysBetween(todayD, d)

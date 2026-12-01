@@ -363,6 +363,13 @@ describe('computeCalendarEvents — formularios, uno por estado', () => {
     expect(ev[0].late).toBe(true)
   })
 
+  it('v83: un check-in vencido no aparece', () => {
+    const ev = all(
+      run([{ id: 'f9', student_id: 's1', status: 'expired', sent_at: '2026-09-20T15:00:00Z' }])
+    )
+    expect(ev).toEqual([])
+  })
+
   it('menos de 7 días sin responder → no se marca demorado', () => {
     const ev = all(
       run([{ id: 'f3', student_id: 's1', status: 'pending', sent_at: '2026-09-24T15:00:00Z' }])

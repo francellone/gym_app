@@ -283,13 +283,16 @@
       "scheduled": "Scheduled",
       "pending": "Pending",
       "inProgress": "In progress",
-      "completed": "Answered"
+      "completed": "Answered",
+      "expired": "Expired"
     },
     "defaultName": "Follow-up form",
     "trigger": {
       "manual": "Sent manually",
       "onWeek": "Week {{week}} of the plan",
-      "onPlanEnd": "End of plan"
+      "onPlanEnd": "End of plan",
+      "autoWeekly": "Weekly check-in · week of {{date}}",
+      "autoPlanEnd": "Plan wrap-up (automatic)"
     },
     "emptyTitle": "You haven't sent any follow-up forms yet.",
     "emptyHint": "Go to \"Follow-up\" in the side menu to create and send one.",

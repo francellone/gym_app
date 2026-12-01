@@ -6,6 +6,7 @@ import { fetchAllRows } from '@/lib/fetchAllRows'
 import { fetchOneRmMap } from '@/features/evaluations/oneRm'
 import { format, parseISO } from 'date-fns'
 import { useTranslation } from 'react-i18next'
+import WeeklyCheckinCta from '@/features/checkin/components/WeeklyCheckinCta'
 import { dateLocale } from '@/i18n/dateLocale'
 import {
   Dumbbell,
@@ -2093,6 +2094,10 @@ export default function TodayWorkoutPage() {
                   {isFinalBanner && weekComplete && (
                     <p className="text-tinta font-bold text-sm mt-1">{t('workout.weekComplete')}</p>
                   )}
+                  {/* v83: el check-in semanal sale al cerrar el último día */}
+                  <WeeklyCheckinCta
+                    enabled={isFinalBanner && weekComplete && isToday && !coachMode}
+                  />
                   {/* Aviso pasivo de wellbeing al cerrar el día (sin botón) */}
                   {isFinalBanner && isToday && !wellbeing && (
                     <p className="text-texto2 text-xs mt-1.5 inline-flex items-center justify-center gap-1.5">

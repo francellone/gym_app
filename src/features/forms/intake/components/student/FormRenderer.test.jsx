@@ -71,3 +71,54 @@ describe('FormRenderer — formulario sin pasos', () => {
     expect(screen.queryByText(/llegó vacío/i)).not.toBeInTheDocument()
   })
 })
+
+describe('FormRenderer — check-in semanal (v83, skip_intro)', () => {
+  function checkin() {
+    return {
+      id: 'assign-ck',
+      form_kind: 'follow_up',
+      form_snapshot: {
+        name: 'Check-in semanal',
+        kind: 'follow_up',
+        skip_intro: true,
+        modules: [
+          {
+            id: 'auto_checkin',
+            title: 'Check-in semanal',
+            order: 1,
+            enabled: true,
+            questions: [
+              {
+                id: 'weekly_feeling',
+                type: 'scale',
+                min: 1,
+                max: 5,
+                label: '¿Cómo te sentiste esta semana?',
+                minLabel: 'Muy mal',
+                maxLabel: 'Muy bien',
+                required: true,
+              },
+            ],
+          },
+        ],
+      },
+    }
+  }
+
+  it('arranca directo en las preguntas, sin "¡Empezar!" ni botón de volver', () => {
+    render(<FormRenderer assignment={checkin()} studentId="s1" />)
+
+    expect(screen.getByText('¿Cómo te sentiste esta semana?')).toBeInTheDocument()
+    expect(screen.getByText('Muy mal')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /empezar/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /atrás|volver/i })).not.toBeInTheDocument()
+  })
+
+  it('la escala va de 1 a 5', () => {
+    render(<FormRenderer assignment={checkin()} studentId="s1" />)
+    for (const n of ['1', '2', '3', '4', '5']) {
+      expect(screen.getByRole('button', { name: n })).toBeInTheDocument()
+    }
+    expect(screen.queryByRole('button', { name: '6' })).not.toBeInTheDocument()
+  })
+})

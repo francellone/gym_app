@@ -466,6 +466,23 @@ describe('computeFormsUnanswered', () => {
     )
   })
 
+  it('v83: un check-in vencido o el semanal sin responder no cuentan', () => {
+    const out = computeFormsUnanswered(
+      students,
+      [
+        { student_id: 's1', status: 'expired', sent_at: '2026-09-12T15:00:00Z' },
+        {
+          student_id: 's2',
+          status: 'pending',
+          trigger_type: 'auto_weekly',
+          sent_at: '2026-09-12T15:00:00Z',
+        },
+      ],
+      today
+    )
+    expect(out).toEqual([])
+  })
+
   it('un programado que todavía no salió no cuenta', () => {
     const out = computeFormsUnanswered(
       students,

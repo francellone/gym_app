@@ -20,6 +20,7 @@ import StudentEvaluationsTab from '@/features/evaluations/pages/StudentEvaluatio
 import StudentWellbeingTab from '@/features/wellbeing/pages/StudentWellbeingTab'
 import StudentActivitiesTab from '@/features/activities/pages/StudentActivitiesTab'
 import StudentFormsTab from '../tabs/StudentFormsTab'
+import WeeklyCheckinToggle from '@/features/checkin/components/WeeklyCheckinToggle'
 import { useNoteThreadUnread } from '@/features/notes/hooks/useNoteThreadUnread'
 import { fetchNoteThreads } from '@/features/notes/api'
 import { attachNoteThreads } from '@/features/notes/notePreview'
@@ -159,6 +160,9 @@ export default function StudentDetailPage() {
           .from('intake_form_assignments')
           .select('*')
           .eq('student_id', id)
+          // Es el intake de la pestaña Info: sin este filtro, un check-in
+          // semanal o un seguimiento más nuevo tapaba al intake.
+          .eq('form_kind', 'intake')
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
@@ -430,7 +434,16 @@ export default function StudentDetailPage() {
           />
         )}
 
-        {activeTab === 'formularios' && <StudentFormsTab studentId={id} />}
+        {activeTab === 'formularios' && (
+          <>
+            <WeeklyCheckinToggle
+              key={id}
+              studentId={id}
+              enabled={student?.weekly_checkin_enabled}
+            />
+            <StudentFormsTab studentId={id} />
+          </>
+        )}
 
         {activeTab === 'wellbeing' && <StudentWellbeingTab studentId={id} />}
 

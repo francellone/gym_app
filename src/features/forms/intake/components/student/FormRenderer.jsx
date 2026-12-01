@@ -78,7 +78,9 @@ export default function FormRenderer({
   // nada, sin ningún cartel. Ahora se dice explícitamente.
   const hasSteps = allModules.length > 0
 
-  const [currentStep, setCurrentStep] = useState(0) // 0 = intro
+  // v83: el check-in semanal es una sola pantalla, sin la intro de "¡Empezar!".
+  const firstStep = config?.skip_intro && hasSteps ? 1 : 0
+  const [currentStep, setCurrentStep] = useState(firstStep) // 0 = intro
   const assignmentId = assignment?.id || null
   const [responses, setResponses] = useState(() =>
     pickInitialResponses(readLocalDraft(assignmentId), initialResponses)
@@ -178,7 +180,7 @@ export default function FormRenderer({
   }
 
   const handleBack = () => {
-    if (currentStep > 0) {
+    if (currentStep > firstStep) {
       setCurrentStep((s) => s - 1)
       setErrors({})
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -422,7 +424,7 @@ export default function FormRenderer({
             </p>
           )}
           <div className="max-w-xl mx-auto px-4 py-4 flex items-center gap-3">
-            {currentStep > 0 && (
+            {currentStep > firstStep && (
               <button
                 onClick={handleBack}
                 className="px-5 py-3 text-sm text-gray-600 border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors"

@@ -15,6 +15,7 @@ import { supabase } from '@/lib/supabase'
 import { Plus, Send, Edit2, Archive, FileText } from 'lucide-react'
 import SendToStudentModal from '@/components/SendToStudentModal'
 import LanguageModeCard from '@/features/forms/intake/components/coach/LanguageModeCard'
+import AutoFormsCard from '@/features/checkin/components/AutoFormsCard'
 
 const TEMPLATE_LIMIT = 10
 
@@ -103,6 +104,9 @@ export default function FollowUpFormsPage() {
           <Plus size={16} /> {t('coach.forms.followUpList.new')}
         </button>
       </div>
+
+      {/* v83: check-in semanal y fin de plan automáticos */}
+      <AutoFormsCard coachId={profile?.id} templates={activeTemplates} />
 
       {/* Modo bilingüe (docs/plan-formularios-bilingues.md) */}
       <LanguageModeCard />
