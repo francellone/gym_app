@@ -44,3 +44,20 @@ Tres tablas (RLS):
 - Dónde se ve: catálogo (con hueco punteado "agregar imagen" para la dueña y filtro "Sin imagen"), `ExercisePicker` (armador: fuerza, circuito, aeróbico, evaluaciones) y Entrenar (las 3 run cards).
 - Para sumar un lugar: el select tiene que traer `image_path` (los `exercises(*)` ya lo traen) y poner `<ExerciseThumb path={ex.image_path} name=… size=…/>`.
 - La fusión (`merge_exercises`) NO traspasa la imagen.
+
+## Bibliotecas compartidas (v84, 2026-12-01)
+
+Reemplaza el modelo v62/v72 "biblioteca base de Anto + pedir acceso".
+
+- Cada coach tilda en `MyLibraryCard` (arriba de Ejercicios) si comparte su biblioteca
+  (`profiles.library_shared`) y si acepta sugerencias (`profiles.library_accepts_suggestions`;
+  exige compartir, un trigger la apaga al dejar de compartir).
+- Leen lo compartido los coaches y las personas sin coach. Lo que crea una persona es siempre
+  compartido y se muestra como "Comunidad", sin nombre.
+- `shared_libraries()` (RPC) da nombre y estado de las bibliotecas ajenas que veo; `libraries.js`
+  tiene los helpers puros (`originOf`, `groupByOrigin`, `matchesOrigin`).
+- Biblioteca y `ExercisePicker` filtran por origen; el buscador agrupa (propios, cada coach,
+  comunidad). Lo archivado ajeno no se muestra.
+- Dejar de compartir no rompe planes ajenos: `my_plan_exercise_ids()` sigue en la policy.
+- Sugerencias (etapa 2) e imagen sugerida (etapa 3): ver doc del proyecto
+  `claude/plan-bibliotecas-compartidas.md`.

@@ -1,7 +1,15 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, Tag } from 'lucide-react'
+import { Library, Plus, Tag } from 'lucide-react'
+import { useAuth } from '@/features/auth/AuthContext'
 import { useExerciseCatalog } from '../ExerciseCatalogContext'
+import {
+  ORIGIN_ALL,
+  coachLibraryIndex,
+  groupByOrigin,
+  hasForeign,
+  matchesOrigin,
+} from '../libraries'
 import ExerciseFormModal from './ExerciseFormModal'
 import ExerciseThumb from '../images/ExerciseThumb'
 
@@ -25,6 +33,9 @@ import ExerciseThumb from '../images/ExerciseThumb'
 //   createTagIds         etiquetas a preseleccionar en el modal de alta rápida
 //                        (por defecto, la del filtro activo)
 //   size                 'sm' | 'xs' — densidad del control
+//
+// v84: si hay ejercicios de otras bibliotecas, aparece el filtro "de quién" y la
+// lista se agrupa (propios primero, cada coach, comunidad al final).
 // ============================================================
 export default function ExercisePicker({
   value,
@@ -42,8 +53,13 @@ export default function ExercisePicker({
   // label/placeholder sin pasar → texto por defecto traducido; label null o '' → sin label.
   const labelText = label === undefined ? t('coach.exercises.picker.label') : label
   const placeholderText = placeholder ?? t('coach.exercises.picker.placeholder')
-  const { exercises, exerciseTags, tagAssignments, upsertExercise } = useExerciseCatalog()
+  const { exercises, exerciseTags, tagAssignments, libraries, upsertExercise } =
+    useExerciseCatalog()
+  const { profile } = useAuth()
+  const myId = profile?.id
   const [showModal, setShowModal] = useState(false)
+  const coachIndex = useMemo(() => coachLibraryIndex(libraries), [libraries])
+  const [originFilter, setOriginFilter] = useState(ORIGIN_ALL)
 
   // El filtro por etiqueta es interno salvo que el padre pase `options`.
   const ownsFilter = options === null
@@ -67,7 +83,23 @@ export default function ExercisePicker({
         : options
   // v46: los archivados no se ofrecen para planes nuevos. Si el casillero ya
   // tenía uno elegido, `selectedOutsideFilter` lo sigue mostrando.
-  const filtered = (unfiltered || []).filter((e) => !e.archived_at)
+  const active = (unfiltered || []).filter((e) => !e.archived_at)
+  // v84: filtro y grupos por biblioteca, solo si hay algo ajeno a la vista.
+  const showOrigin = ownsFilter && hasForeign(active, myId)
+  const originGroups = showOrigin ? groupByOrigin(active, myId, coachIndex) : []
+  const filtered = showOrigin
+    ? active.filter((e) => matchesOrigin(e, originFilter, myId, coachIndex))
+    : active
+  const groupLabel = (g) =>
+    g.kind === 'mine'
+      ? t('coach.exercises.origin.mine')
+      : g.kind === 'community'
+        ? t('coach.exercises.origin.community')
+        : g.name
+  const optionGroups =
+    showOrigin && originGroups.length > 1 && originFilter === ORIGIN_ALL
+      ? groupByOrigin(filtered, myId, coachIndex)
+      : null
 
   const selected = value ? exercises.find((e) => e.id === value) : null
   // Un ejercicio recién creado (o el ya elegido) puede quedar fuera del filtro
@@ -108,6 +140,26 @@ export default function ExercisePicker({
         </div>
       )}
 
+      {/* v84: de qué biblioteca */}
+      {showOrigin && originGroups.length > 1 && (
+        <div className="flex items-center gap-2">
+          <Library size={13} className="text-gray-400 flex-shrink-0" aria-hidden="true" />
+          <select
+            className={`input ${size === 'xs' ? 'text-[11px] py-1' : 'text-xs py-1.5'}`}
+            value={originFilter}
+            onChange={(e) => setOriginFilter(e.target.value)}
+            aria-label={t('coach.exercises.origin.label')}
+          >
+            <option value={ORIGIN_ALL}>{t('coach.exercises.origin.all')}</option>
+            {originGroups.map((g) => (
+              <option key={g.key} value={g.key}>
+                {groupLabel(g)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div>
         {labelText ? (
           <label className="text-xs text-gray-500 mb-1 block">
@@ -133,11 +185,21 @@ export default function ExercisePicker({
           >
             <option value="">{placeholderText}</option>
             {selectedOutsideFilter && <option value={selected.id}>{selected.name}</option>}
-            {filtered.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name}
-              </option>
-            ))}
+            {optionGroups
+              ? optionGroups.map((g) => (
+                  <optgroup key={g.key} label={groupLabel(g)}>
+                    {g.items.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))
+              : filtered.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}
+                  </option>
+                ))}
           </select>
           <button
             type="button"

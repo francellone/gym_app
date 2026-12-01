@@ -17,6 +17,7 @@ import {
   Copy,
   ImagePlus,
   Image as ImageIcon,
+  Library,
 } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthContext'
 import { WEIGHT_MODES } from '@/features/plans/helpers'
@@ -25,7 +26,17 @@ import MergeExerciseModal from '../components/MergeExerciseModal'
 import { fetchUsage, isReferenced, usageSummary } from '../exerciseUsage'
 import { filledSummary } from '../mergeFill'
 import DuplicatesModal from '../components/DuplicatesModal'
-import CatalogAccessCard from '../components/CatalogAccessCard'
+import MyLibraryCard from '../components/MyLibraryCard'
+import {
+  ORIGIN_ALL,
+  ORIGIN_MINE,
+  ORIGIN_COMMUNITY,
+  coachLibraryIndex,
+  fetchSharedLibraries,
+  groupByOrigin,
+  matchesOrigin,
+  originOf,
+} from '../libraries'
 import ExerciseThumb from '../images/ExerciseThumb'
 
 // Colores predefinidos para etiquetas
@@ -196,7 +207,9 @@ export default function ExercisesLibraryPage() {
   const [showArchived, setShowArchived] = useState(false)
   const [mergeFrom, setMergeFrom] = useState(null) // { from, into? }
   const [showDuplicates, setShowDuplicates] = useState(false)
-  const [coachNames, setCoachNames] = useState({}) // id → nombre (etiqueta de dueño)
+  // v84: bibliotecas ajenas que veo (etiqueta de dueño + filtro por origen)
+  const [libraries, setLibraries] = useState([])
+  const [filterOrigin, setFilterOrigin] = useState(ORIGIN_ALL)
   const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
@@ -204,19 +217,21 @@ export default function ExercisesLibraryPage() {
   }, [])
 
   async function fetchAll() {
-    const [exRes, tagRes, assignRes, coachRes] = await Promise.all([
+    const [exRes, tagRes, assignRes, libs] = await Promise.all([
       supabase.from('exercises').select('*').order('name'),
       supabase.from('exercise_tags').select('*').order('name'),
       supabase
         .from('exercise_tag_assignments')
         .select('exercise_id, tag_id, tag:exercise_tags!tag_id(id, name, color)'),
-      supabase.from('profiles').select('id, name').eq('role', 'coach'),
+      fetchSharedLibraries().catch((e) => {
+        console.warn('[ExercisesLibrary] shared_libraries', e)
+        return []
+      }),
     ])
 
     setExercises(exRes.data || [])
     setTags(tagRes.data || [])
-    // Etiqueta "de <coach>" cuando el ejercicio lo creó otra cuenta (decisión D3).
-    setCoachNames(Object.fromEntries((coachRes.data || []).map((c) => [c.id, c.name])))
+    setLibraries(libs || [])
     setRefreshKey((k) => k + 1)
 
     // Build map exerciseId → tags[]
@@ -324,11 +339,28 @@ export default function ExercisesLibraryPage() {
 
   // Filtrar ejercicios por texto, etiqueta o modo de peso
   const exerciseById = Object.fromEntries(exercises.map((e) => [e.id, e]))
-  const activeCount = exercises.filter((e) => !e.archived_at).length
-  const archivedCount = exercises.length - activeCount
+  // v84: lo archivado de otras bibliotecas no se muestra (es decisión de su dueño).
+  const myId = profile?.id
+  const visible = exercises.filter((e) => e.created_by === myId || !e.archived_at)
+  const activeCount = visible.filter((e) => !e.archived_at).length
+  const archivedCount = visible.length - activeCount
+  const coachIndex = coachLibraryIndex(libraries)
+  const originGroups = groupByOrigin(
+    visible.filter((e) => !e.archived_at),
+    myId,
+    coachIndex
+  )
+  const showOriginFilter = originGroups.some((g) => g.kind !== 'mine')
+  const ownerLabel = (ex) => {
+    const origin = originOf(ex, myId, coachIndex)
+    if (origin === ORIGIN_MINE) return null
+    if (origin === ORIGIN_COMMUNITY) return t('coach.exercises.origin.community')
+    return t('coach.exercises.library.byCoach', { name: coachIndex.get(origin)?.name || '' })
+  }
 
-  const filtered = exercises.filter((e) => {
+  const filtered = visible.filter((e) => {
     if (showArchived ? !e.archived_at : !!e.archived_at) return false
+    if (!matchesOrigin(e, filterOrigin, myId, coachIndex)) return false
     const matchSearch =
       !search ||
       e.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -389,8 +421,8 @@ export default function ExercisesLibraryPage() {
         </div>
       </div>
 
-      {/* v72: pedir el catálogo de la dueña / aprobar pedidos */}
-      <CatalogAccessCard onChanged={fetchAll} />
+      {/* v84: compartir mi biblioteca / aceptar sugerencias */}
+      <MyLibraryCard onChanged={fetchAll} />
 
       {/* Búsqueda + filtro por etiqueta */}
       <div className="flex gap-2 flex-wrap">
@@ -403,6 +435,31 @@ export default function ExercisesLibraryPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+        {showOriginFilter && (
+          <div className="relative">
+            <Library
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              aria-hidden="true"
+            />
+            <select
+              className="input w-auto min-w-36 pl-9"
+              value={filterOrigin}
+              onChange={(e) => setFilterOrigin(e.target.value)}
+              aria-label={t('coach.exercises.origin.label')}
+            >
+              <option value={ORIGIN_ALL}>{t('coach.exercises.origin.all')}</option>
+              <option value={ORIGIN_MINE}>{t('coach.exercises.origin.mine')}</option>
+              {originGroups
+                .filter((g) => g.kind !== 'mine')
+                .map((g) => (
+                  <option key={g.key} value={g.key}>
+                    {g.kind === 'community' ? t('coach.exercises.origin.community') : g.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+        )}
         {tags.length > 0 && (
           <select
             className="input w-auto min-w-36"
@@ -588,19 +645,14 @@ export default function ExercisesLibraryPage() {
                           : t('coach.exercises.library.archivedBadge')}
                       </span>
                     )}
-                    {ex.created_by &&
-                      profile?.id &&
-                      ex.created_by !== profile.id &&
-                      coachNames[ex.created_by] && (
-                        <span
-                          title={t('coach.exercises.library.otherCoachTitle')}
-                          className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700"
-                        >
-                          {t('coach.exercises.library.byCoach', {
-                            name: coachNames[ex.created_by],
-                          })}
-                        </span>
-                      )}
+                    {myId && ownerLabel(ex) && (
+                      <span
+                        title={t('coach.exercises.library.otherCoachTitle')}
+                        className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700"
+                      >
+                        {ownerLabel(ex)}
+                      </span>
+                    )}
                   </div>
                   {exTags.length > 0 ? (
                     <div className="flex flex-wrap gap-1 mt-1">

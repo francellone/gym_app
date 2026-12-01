@@ -157,7 +157,7 @@
     "mergedInto": "Fusionado en {{name}}",
     "archivedBadgeTitle": "Archivado: no aparece al armar planes",
     "archivedBadge": "Archivado",
-    "otherCoachTitle": "Creado por otra coach (un solo catálogo para todas)",
+    "otherCoachTitle": "Es de otra biblioteca: lo podés usar, pero solo quien lo creó lo modifica",
     "byCoach": "de {{name}}",
     "noTags": "Sin etiquetas",
     "unarchiveTitle": "Desarchivar: vuelve a aparecer al armar planes",
@@ -186,23 +186,21 @@
     },
     "notOwnerTitle": "Es de otra cuenta: lo podés usar, pero solo quien lo creó lo modifica, archiva o fusiona."
   },
-  "catalogAccess": {
-    "askTitle": "¿Querés usar el catálogo de {{owner}}?",
-    "askText": "Tiene cientos de ejercicios cargados con video y descripción. Si lo aprueba, los vas a poder usar en tus planes (sin modificarlos) y lo que cargues vos también se suma al catálogo compartido.",
-    "deniedText": "{{owner}} no aprobó tu pedido. Podés seguir armando tu propio catálogo o volver a pedirlo.",
-    "ask": "Pedir el catálogo",
-    "askAgain": "Volver a pedir",
-    "pendingTitle": "Pedido enviado",
-    "pendingText": "Esperando que {{owner}} lo apruebe. Te avisamos en la campanita.",
-    "usingCatalog": "Estás usando el catálogo de {{owner}}.",
-    "ownerPendingTitle": "Pedidos para usar tu catálogo",
-    "ownerPendingText": "Si aprobás, quien lo pidió ve y usa tus ejercicios (no los puede modificar) y lo que cargue se suma al catálogo compartido.",
-    "approve": "Aprobar",
-    "deny": "Rechazar",
-    "ownerApprovedTitle_one": "{{count}} coach usa tu catálogo",
-    "ownerApprovedTitle_other": "{{count}} coaches usan tu catálogo",
-    "revoke": "Quitar acceso",
-    "revokeConfirm": "Sí, quitar",
-    "error": "No se pudo completar. Probá de nuevo."
+  "myLibrary": {
+    "title": "Mi biblioteca",
+    "sharedSummary": "Tus ejercicios están a disposición de otros coaches y de quien entrena sin coach. Solo vos los modificás.",
+    "privateSummary": "Tus ejercicios son solo tuyos. Los que ya están en planes de otras personas se siguen viendo ahí.",
+    "shareLabel": "Compartir con otros coaches",
+    "shareHelp": "Los pueden usar en sus planes, sin modificarlos.",
+    "suggestionsLabel": "Aceptar sugerencias",
+    "suggestionsHelp": "Quien use tus ejercicios te puede proponer cambios; vos decidís si los aprobás.",
+    "suggestionsNeedShare": "Primero activá compartir.",
+    "error": "No se pudo guardar. Probá de nuevo."
+  },
+  "origin": {
+    "label": "De qué biblioteca",
+    "all": "Todas las bibliotecas",
+    "mine": "Mis ejercicios",
+    "community": "Comunidad"
   }
 }

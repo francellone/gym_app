@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { fetchSharedLibraries } from './libraries'
 
 // ============================================================
 // Catálogo de ejercicios compartido (ejercicios + etiquetas + asignaciones)
@@ -19,6 +20,7 @@ const EMPTY_CATALOG = {
   exercises: [],
   exerciseTags: [],
   tagAssignments: [],
+  libraries: [],
   loading: false,
   refresh: async () => {},
   upsertExercise: () => {},
@@ -38,17 +40,25 @@ export function useExerciseCatalogData() {
   const [exercises, setExercises] = useState([])
   const [exerciseTags, setExerciseTags] = useState([])
   const [tagAssignments, setTagAssignments] = useState([])
+  // v84: bibliotecas ajenas que veo (para agrupar y filtrar por origen)
+  const [libraries, setLibraries] = useState([])
   const [loading, setLoading] = useState(true)
 
   const refresh = useCallback(async () => {
-    const [exRes, tagsRes, assignRes] = await Promise.all([
+    const [exRes, tagsRes, assignRes, libs] = await Promise.all([
       supabase.from('exercises').select('*').order('name'),
       supabase.from('exercise_tags').select('*').order('name'),
       supabase.from('exercise_tag_assignments').select('*'),
+      // Sin bibliotecas el armador funciona igual (todo cae en "comunidad"/propio).
+      fetchSharedLibraries().catch((e) => {
+        console.warn('[ExerciseCatalog] shared_libraries', e)
+        return []
+      }),
     ])
     setExercises(exRes.data || [])
     setExerciseTags(tagsRes.data || [])
     setTagAssignments(assignRes.data || [])
+    setLibraries(libs || [])
     setLoading(false)
     return exRes.data || []
   }, [])
@@ -77,8 +87,16 @@ export function useExerciseCatalogData() {
   )
 
   return useMemo(
-    () => ({ exercises, exerciseTags, tagAssignments, loading, refresh, upsertExercise }),
-    [exercises, exerciseTags, tagAssignments, loading, refresh, upsertExercise]
+    () => ({
+      exercises,
+      exerciseTags,
+      tagAssignments,
+      libraries,
+      loading,
+      refresh,
+      upsertExercise,
+    }),
+    [exercises, exerciseTags, tagAssignments, libraries, loading, refresh, upsertExercise]
   )
 }
 

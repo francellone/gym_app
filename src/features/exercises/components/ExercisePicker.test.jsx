@@ -116,4 +116,36 @@ describe('ExercisePicker', () => {
     await user.click(screen.getByRole('button', { name: /Es otro ejercicio, crearlo igual/i }))
     expect(screen.getByRole('button', { name: /Guardar/i })).toBeEnabled()
   })
+
+  it('v84: con ejercicios de otra biblioteca agrupa (propios primero) y filtra por origen', async () => {
+    const user = userEvent.setup()
+    renderPicker({
+      catalog: {
+        exercises: [
+          { id: 'a', name: 'Remo', created_by: 'anto' },
+          { id: 'b', name: 'Burpee', created_by: 'coach-1' },
+          { id: 'c', name: 'Plancha', created_by: 'persona-x' },
+        ],
+        libraries: [{ owner_id: 'anto', name: 'Anto', kind: 'coach', shared: true }],
+      },
+    })
+    const groups = document.querySelectorAll('optgroup')
+    expect([...groups].map((g) => g.label)).toEqual(['Mis ejercicios', 'Anto', 'Comunidad'])
+    const origin = screen.getByLabelText('De qué biblioteca')
+    await user.selectOptions(origin, 'anto')
+    expect(screen.getByRole('option', { name: 'Remo' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Burpee' })).not.toBeInTheDocument()
+    expect(document.querySelectorAll('optgroup')).toHaveLength(0)
+  })
+
+  it('v84: con un solo origen no muestra filtro ni grupos', () => {
+    renderPicker({
+      catalog: {
+        exercises: [{ id: 'b', name: 'Burpee', created_by: 'coach-1' }],
+        libraries: [],
+      },
+    })
+    expect(screen.queryByLabelText('De qué biblioteca')).not.toBeInTheDocument()
+    expect(document.querySelectorAll('optgroup')).toHaveLength(0)
+  })
 })

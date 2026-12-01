@@ -157,7 +157,7 @@
     "mergedInto": "Merged into {{name}}",
     "archivedBadgeTitle": "Archived: not offered when building plans",
     "archivedBadge": "Archived",
-    "otherCoachTitle": "Created by another coach (one shared catalog)",
+    "otherCoachTitle": "From another library: you can use it, but only its creator can edit it",
     "byCoach": "by {{name}}",
     "noTags": "No tags",
     "unarchiveTitle": "Unarchive: offered again when building plans",
@@ -186,23 +186,21 @@
     },
     "notOwnerTitle": "It belongs to another account: you can use it, but only its creator can edit, archive or merge it."
   },
-  "catalogAccess": {
-    "askTitle": "Want to use {{owner}}'s catalog?",
-    "askText": "It has hundreds of exercises with video and description. If approved, you can use them in your plans (without editing them) and what you add also joins the shared catalog.",
-    "deniedText": "{{owner}} didn't approve your request. You can keep building your own catalog or ask again.",
-    "ask": "Request the catalog",
-    "askAgain": "Ask again",
-    "pendingTitle": "Request sent",
-    "pendingText": "Waiting for {{owner}} to approve it. We'll let you know in the bell.",
-    "usingCatalog": "You're using {{owner}}'s catalog.",
-    "ownerPendingTitle": "Requests to use your catalog",
-    "ownerPendingText": "If you approve, that coach sees and uses your exercises (can't edit them) and what they add joins the shared catalog.",
-    "approve": "Approve",
-    "deny": "Decline",
-    "ownerApprovedTitle_one": "{{count}} coach uses your catalog",
-    "ownerApprovedTitle_other": "{{count}} coaches use your catalog",
-    "revoke": "Remove access",
-    "revokeConfirm": "Yes, remove",
-    "error": "Couldn't complete it. Try again."
+  "myLibrary": {
+    "title": "My library",
+    "sharedSummary": "Your exercises are available to other coaches and to people training without a coach. Only you can edit them.",
+    "privateSummary": "Your exercises are yours only. The ones already in other people’s plans stay visible there.",
+    "shareLabel": "Share with other coaches",
+    "shareHelp": "They can use them in their plans without editing them.",
+    "suggestionsLabel": "Accept suggestions",
+    "suggestionsHelp": "People using your exercises can propose changes; you decide whether to approve them.",
+    "suggestionsNeedShare": "Turn on sharing first.",
+    "error": "Couldn’t save. Try again."
+  },
+  "origin": {
+    "label": "Which library",
+    "all": "All libraries",
+    "mine": "My exercises",
+    "community": "Community"
   }
 }
