@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Lightbulb, Check, X, AlertTriangle, Undo2 } from 'lucide-react'
+import ExerciseThumb from '../images/ExerciseThumb'
 import {
+  IMAGE_KEY,
   PENDING,
   comparisonRows,
+  copySuggestedImage,
+  removeImageQuietly,
   decideSuggestion,
   defaultSelection,
   displayValue,
@@ -131,6 +135,21 @@ function StatusBadge({ status }) {
   )
 }
 
+// v86: la imagen se muestra como miniatura (o "(vacío)" si no hay)
+function FieldValue({ field, value }) {
+  const { t } = useTranslation()
+  if (field === IMAGE_KEY) {
+    return value ? (
+      <span className="inline-block align-middle mt-1">
+        <ExerciseThumb path={value} name="" size={56} />
+      </span>
+    ) : (
+      <>{t('coach.exercises.suggestions.empty')}</>
+    )
+  }
+  return <>{displayValue(field, value, t)}</>
+}
+
 function ReceivedCard({ suggestion: s, onDone }) {
   const { t } = useTranslation()
   const rows = comparisonRows(s)
@@ -146,11 +165,23 @@ function ReceivedCard({ suggestion: s, onDone }) {
   async function decide(fields) {
     setBusy(true)
     setError(false)
+    const suggestedImage = s.proposed?.[IMAGE_KEY] || null
+    const approvingImage = fields.includes(IMAGE_KEY)
+    let copied = null
     try {
-      await decideSuggestion(s.id, fields, note.trim())
+      // v86: la imagen aprobada se copia primero a la carpeta del ejercicio.
+      if (approvingImage && suggestedImage) {
+        copied = await copySuggestedImage(suggestedImage, s.exercise_id)
+      }
+      await decideSuggestion(s.id, fields, note.trim(), copied)
+      // Limpieza: la original sugerida ya no hace falta; la imagen anterior del
+      // ejercicio tampoco si se reemplazó o se quitó.
+      if (suggestedImage) removeImageQuietly(suggestedImage)
+      if (approvingImage) removeImageQuietly(s.current_values?.[IMAGE_KEY] || null)
       onDone(fields.length > 0)
     } catch (e) {
       console.error('[SuggestionsPanel] decide', e)
+      if (copied) removeImageQuietly(copied)
       setError(true)
       setBusy(false)
     }
@@ -201,17 +232,18 @@ function ReceivedCard({ suggestion: s, onDone }) {
                     </span>
                   )}
                   <span className="block text-texto2 break-words">
-                    {t('coach.exercises.suggestions.now')}: {displayValue(r.key, r.current, t)}
+                    {t('coach.exercises.suggestions.now')}:{' '}
+                    <FieldValue field={r.key} value={r.current} />
                   </span>
                   {r.conflict && (
                     <span className="block text-texto3 break-words">
                       {t('coach.exercises.suggestions.whenSuggested')}:{' '}
-                      {displayValue(r.key, r.before, t)}
+                      <FieldValue field={r.key} value={r.before} />
                     </span>
                   )}
                   <span className="block text-primary-700 break-words">
                     {t('coach.exercises.suggestions.proposed')}:{' '}
-                    {displayValue(r.key, r.proposed, t)}
+                    <FieldValue field={r.key} value={r.proposed} />
                   </span>
                 </span>
               </label>
@@ -285,6 +317,7 @@ function SentCard({ suggestion: s, onDone }) {
     setError(false)
     try {
       await withdrawSuggestion(s.id)
+      removeImageQuietly(s.proposed?.[IMAGE_KEY] || null)
       onDone()
     } catch (e) {
       console.error('[SuggestionsPanel] withdraw', e)
@@ -314,7 +347,7 @@ function SentCard({ suggestion: s, onDone }) {
               </span>
               <span className="min-w-0 break-words">
                 <span className="font-medium text-tinta">{t(fieldLabelKey(r.key) || r.key)}</span>:{' '}
-                {displayValue(r.key, r.proposed, t)}
+                <FieldValue field={r.key} value={r.proposed} />
               </span>
             </li>
           )

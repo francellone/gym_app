@@ -2,11 +2,17 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Send, AlertCircle } from 'lucide-react'
 import { WEIGHT_MODES_LOGGABLE } from '@/features/plans/helpers'
+import { useAuth } from '@/features/auth/AuthContext'
+import ExerciseImageField from '../images/ExerciseImageField'
 import {
+  IMAGE_KEY,
   SUGGEST_FIELDS,
   buildProposal,
+  imageChangeKind,
   initialSuggestForm,
+  removeImageQuietly,
   suggestExerciseChange,
+  uploadSuggestedImage,
 } from '../suggestions'
 
 // ============================================================
@@ -17,13 +23,17 @@ import {
 // ============================================================
 export default function SuggestChangeModal({ exercise, ownerName, onClose, onSent }) {
   const { t } = useTranslation()
+  const { profile } = useAuth()
   const [form, setForm] = useState(() => initialSuggestForm(exercise))
+  // v86: imagen sugerida (null | { blob } | 'remove'), se sube recién al enviar
+  const [image, setImage] = useState(null)
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
 
   const proposal = buildProposal(exercise, form)
-  const changed = Object.keys(proposal).length
+  const imageKind = imageChangeKind(exercise, image)
+  const changed = Object.keys(proposal).length + (imageKind ? 1 : 0)
   const canSend = changed > 0 && message.trim() !== '' && !sending
 
   const set = (key, value) => setForm((p) => ({ ...p, [key]: value }))
@@ -32,11 +42,21 @@ export default function SuggestChangeModal({ exercise, ownerName, onClose, onSen
     if (!canSend) return
     setSending(true)
     setError(null)
+    let uploaded = null
     try {
-      await suggestExerciseChange(exercise.id, proposal, message.trim())
+      const full = { ...proposal }
+      if (imageKind === 'upload') {
+        uploaded = await uploadSuggestedImage(profile.id, exercise.id, image.blob)
+        full[IMAGE_KEY] = uploaded
+      } else if (imageKind === 'remove') {
+        full[IMAGE_KEY] = null
+      }
+      await suggestExerciseChange(exercise.id, full, message.trim())
       onSent?.()
     } catch (e) {
       console.error('[SuggestChangeModal]', e)
+      // La sugerencia no quedó: la imagen subida sobra.
+      if (uploaded) removeImageQuietly(uploaded)
       setError(e?.message || t('coach.exercises.suggestions.sendError'))
     } finally {
       setSending(false)
@@ -72,6 +92,20 @@ export default function SuggestChangeModal({ exercise, ownerName, onClose, onSen
 
         <div className="p-4 space-y-3">
           <p className="text-xs text-texto2">{t('coach.exercises.suggestions.modalHelp')}</p>
+
+          <div>
+            <ExerciseImageField
+              currentPath={exercise.image_path || null}
+              value={image}
+              onChange={setImage}
+              disabled={sending}
+            />
+            {imageKind && (
+              <p className="text-[11px] text-primary-700 mt-0.5">
+                {t('coach.exercises.suggestions.changedMark')}
+              </p>
+            )}
+          </div>
 
           {SUGGEST_FIELDS.map((f) => (
             <div key={f.key}>

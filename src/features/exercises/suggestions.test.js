@@ -13,6 +13,8 @@ const {
   displayValue,
   fieldLabelKey,
   initialSuggestForm,
+  imageChangeKind,
+  buildSuggestedImagePath,
 } = await import('./suggestions')
 
 const EX = {
@@ -89,5 +91,16 @@ describe('sugerencias de ejercicios', () => {
     ]) {
       expect(fieldLabelKey(k)).toBeTruthy()
     }
+  })
+
+  it('v86: la imagen sugerida va a la carpeta del autor y primero en la comparación', () => {
+    const blob = { type: 'image/webp' }
+    expect(buildSuggestedImagePath('u-1', 'ex-1', blob, 123)).toBe('suggestions/u-1/ex-1/123.webp')
+    expect(imageChangeKind(EX, { blob })).toBe('upload')
+    expect(imageChangeKind(EX, 'remove')).toBeNull() // no tiene imagen: no hay nada que quitar
+    expect(imageChangeKind({ ...EX, image_path: 'ex-1/1.webp' }, 'remove')).toBe('remove')
+    expect(imageChangeKind(EX, null)).toBeNull()
+    const rows = comparisonRows({ proposed: { name: 'x', image_path: 'p' }, conflicts: [] })
+    expect(rows.map((r) => r.key)).toEqual(['image_path', 'name'])
   })
 })

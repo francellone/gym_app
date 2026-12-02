@@ -59,7 +59,7 @@ Reemplaza el modelo v62/v72 "biblioteca base de Anto + pedir acceso".
 - Biblioteca y `ExercisePicker` filtran por origen; el buscador agrupa (propios, cada coach,
   comunidad). Lo archivado ajeno no se muestra.
 - Dejar de compartir no rompe planes ajenos: `my_plan_exercise_ids()` sigue en la policy.
-- Imagen sugerida (etapa 3): ver doc del proyecto `claude/plan-bibliotecas-compartidas.md`.
+- Diseño y estado de las tres etapas: doc del proyecto `claude/plan-bibliotecas-compartidas.md`.
 
 ## Sugerencias de cambio (v85, 2026-12-02)
 
@@ -73,3 +73,13 @@ Reemplaza el modelo v62/v72 "biblioteca base de Anto + pedir acceso".
   `decide_exercise_suggestion`, `my_exercise_suggestions`. `suggestions.js` espeja las claves y la
   normalización de las funciones SQL `exercise_suggestion_*`: si cambia una, cambiar la otra.
 - Avisos `exercise_suggestion_received` / `_decided` (solo campana, texto por payload).
+
+## Imagen sugerida (v86, 2026-12-02)
+
+- La imagen sugerida se sube a `exercise-images/suggestions/<autor>/<ejercicio>/<ts>.<ext>`
+  (políticas propias: la ven quien la subió y el dueño destinatario; la pueden borrar los dos).
+- Al aprobarla, el dueño copia el archivo a `<ejercicio>/<ts>.<ext>` (`copySuggestedImage`) y
+  pasa esa ruta en `decide_exercise_suggestion(..., p_image_path)`; la base verifica que exista.
+- Limpieza desde el front: al retirar, rechazar o aprobar se borra la sugerida; al aprobar
+  también la imagen anterior del ejercicio. Si algo falla a mitad de camino puede quedar un
+  archivo huérfano en `suggestions/` (inofensivo, no se muestra en ningún lado).

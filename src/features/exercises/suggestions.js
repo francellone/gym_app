@@ -8,6 +8,7 @@
 // Diseño: doc del proyecto claude/plan-bibliotecas-compartidas.md.
 // ============================================================
 import { supabase } from '@/lib/supabase'
+import { EXERCISE_IMAGE_BUCKET } from './images/exerciseImageUrls'
 
 /** Campos que se ofrecen en el formulario, en orden. type: text | longtext | bool | mode */
 export const SUGGEST_FIELDS = [
@@ -28,7 +29,10 @@ export const SUGGEST_FIELDS = [
 
 const FIELD_BY_KEY = Object.fromEntries(SUGGEST_FIELDS.map((f) => [f.key, f]))
 // Campos que la base acepta pero el formulario no ofrece (por si llegan de otro lado).
+// image_path (v86) va aparte: el formulario maneja un blob, no un texto.
+export const IMAGE_KEY = 'image_path'
 const EXTRA_LABELS = {
+  image_path: 'exerciseImage.label',
   muscle_group: 'coach.exercises.suggestions.fields.muscle_group',
   default_sets: 'coach.exercises.suggestions.fields.default_sets',
   default_reps: 'coach.exercises.suggestions.fields.default_reps',
@@ -90,6 +94,17 @@ export function buildProposal(exercise, form) {
   return out
 }
 
+/**
+ * Cambio de imagen del formulario de sugerencia (mismo formato que ExerciseImageField):
+ * null = sin cambios · { blob } = imagen nueva · 'remove' = quitarla.
+ * Devuelve 'upload' | 'remove' | null según corresponda contra el ejercicio.
+ */
+export function imageChangeKind(exercise, imageValue) {
+  if (imageValue && typeof imageValue === 'object' && imageValue.blob) return 'upload'
+  if (imageValue === 'remove' && exercise?.image_path) return 'remove'
+  return null
+}
+
 /** Para mostrar un valor en la comparación. */
 export function displayValue(key, value, t) {
   if (value === null || value === undefined || value === '')
@@ -113,8 +128,10 @@ export function comparisonRows(suggestion) {
     const i = SUGGEST_FIELDS.findIndex((f) => f.key === k)
     return i === -1 ? 999 : i
   }
+  // La imagen va primera: es lo que más se ve.
+  const rank = (k) => (k === IMAGE_KEY ? -1 : order(k))
   return keys
-    .sort((a, b) => order(a) - order(b))
+    .sort((a, b) => rank(a) - rank(b))
     .map((key) => ({
       key,
       before: suggestion.base_snapshot?.[key] ?? null,
@@ -133,6 +150,42 @@ export function defaultSelection(suggestion) {
 
 export const PENDING = 'pending'
 
+// ── Imagen sugerida (v86) ───────────────────────────────────
+// La sugerida vive en suggestions/<autor>/<ejercicio>/; al aprobarla, el dueño
+// la copia a la carpeta del ejercicio (la que ven las personas).
+export function buildSuggestedImagePath(authorId, exerciseId, blob, now = Date.now()) {
+  const ext = blob?.type === 'image/jpeg' ? 'jpg' : blob?.type === 'image/png' ? 'png' : 'webp'
+  return `suggestions/${authorId}/${exerciseId}/${now}.${ext}`
+}
+
+export async function uploadSuggestedImage(authorId, exerciseId, blob) {
+  const path = buildSuggestedImagePath(authorId, exerciseId, blob)
+  const { error } = await supabase.storage
+    .from(EXERCISE_IMAGE_BUCKET)
+    .upload(path, blob, { contentType: blob.type || 'image/webp', upsert: false })
+  if (error) throw error
+  return path
+}
+
+/** Copia la imagen sugerida a la carpeta del ejercicio. Devuelve la ruta nueva. */
+export async function copySuggestedImage(fromPath, exerciseId, now = Date.now()) {
+  const ext = (fromPath.split('.').pop() || 'webp').toLowerCase()
+  const to = `${exerciseId}/${now}.${ext}`
+  const { error } = await supabase.storage.from(EXERCISE_IMAGE_BUCKET).copy(fromPath, to)
+  if (error) throw error
+  return to
+}
+
+/** Borra un archivo de imagen sin frenar nada si falla (limpieza). */
+export async function removeImageQuietly(path) {
+  if (!path) return
+  try {
+    await supabase.storage.from(EXERCISE_IMAGE_BUCKET).remove([path])
+  } catch (err) {
+    console.warn('No se pudo borrar la imagen:', err)
+  }
+}
+
 // ── API ─────────────────────────────────────────────────────
 export async function suggestExerciseChange(exerciseId, proposed, message) {
   const { data, error } = await supabase.rpc('suggest_exercise_change', {
@@ -149,11 +202,12 @@ export async function withdrawSuggestion(id) {
   if (error) throw error
 }
 
-export async function decideSuggestion(id, fields, note) {
+export async function decideSuggestion(id, fields, note, imagePath = null) {
   const { data, error } = await supabase.rpc('decide_exercise_suggestion', {
     p_id: id,
     p_fields: fields,
     p_note: note || null,
+    p_image_path: imagePath,
   })
   if (error) throw error
   return data
