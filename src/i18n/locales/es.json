@@ -1019,6 +1019,19 @@
         "title": "{{coach}} no aceptó tu pedido",
         "body": "Podés seguir entrenando por tu cuenta.",
         "fallbackCoach": "La coach"
+      },
+      "exercise_suggestion_received": {
+        "title": "{{name}} sugirió cambios en {{exercise}}",
+        "body": "Revisalos en Ejercicios.",
+        "fallbackName": "Alguien",
+        "fallbackExercise": "un ejercicio"
+      },
+      "exercise_suggestion_decided": {
+        "title_approved": "{{owner}} aprobó tu sugerencia en {{exercise}}",
+        "title_partially_approved": "{{owner}} aprobó parte de tu sugerencia en {{exercise}}",
+        "title_rejected": "{{owner}} no aprobó tu sugerencia en {{exercise}}",
+        "fallbackOwner": "Quien lo creó",
+        "fallbackExercise": "un ejercicio"
       }
     },
     "push": {

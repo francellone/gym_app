@@ -1019,6 +1019,19 @@
         "title": "{{coach}} didn't accept your request",
         "body": "You can keep training on your own.",
         "fallbackCoach": "The coach"
+      },
+      "exercise_suggestion_received": {
+        "title": "{{name}} suggested changes to {{exercise}}",
+        "body": "Review them in Exercises.",
+        "fallbackName": "Someone",
+        "fallbackExercise": "an exercise"
+      },
+      "exercise_suggestion_decided": {
+        "title_approved": "{{owner}} approved your suggestion on {{exercise}}",
+        "title_partially_approved": "{{owner}} approved part of your suggestion on {{exercise}}",
+        "title_rejected": "{{owner}} didn’t approve your suggestion on {{exercise}}",
+        "fallbackOwner": "Its creator",
+        "fallbackExercise": "an exercise"
       }
     },
     "push": {

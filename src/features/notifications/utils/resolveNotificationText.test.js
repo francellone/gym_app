@@ -244,3 +244,45 @@ describe('v65 — vínculo persona ↔ coach', () => {
     expect(r.title).toBe('Anto accepted your request')
   })
 })
+
+describe('resolveNotificationText — sugerencias de ejercicios (v85)', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('es')
+  })
+
+  it('recibida: quién y sobre qué ejercicio', () => {
+    const r = resolveNotificationText(
+      notif('exercise_suggestion_received', { author_name: 'Carlos', exercise_name: 'Sentadilla' }),
+      t
+    )
+    expect(r.title).toBe('Carlos sugirió cambios en Sentadilla')
+    expect(r.body).toBe('Revisalos en Ejercicios.')
+  })
+
+  it('decidida: resultado en el título y la nota tal cual', () => {
+    const r = resolveNotificationText(
+      notif(
+        'exercise_suggestion_decided',
+        { owner_name: 'Anto', exercise_name: 'Sentadilla', result: 'partially_approved' },
+        { body: 'Gracias por el video' }
+      ),
+      t
+    )
+    expect(r.title).toBe('Anto aprobó parte de tu sugerencia en Sentadilla')
+    expect(r.body).toBe('Gracias por el video')
+  })
+
+  it('decidida en inglés para quien usa la app en inglés', async () => {
+    await i18n.changeLanguage('en')
+    const r = resolveNotificationText(
+      notif('exercise_suggestion_decided', {
+        owner_name: 'Anto',
+        exercise_name: 'Squat',
+        result: 'rejected',
+      }),
+      t
+    )
+    expect(r.title).toBe('Anto didn’t approve your suggestion on Squat')
+    await i18n.changeLanguage('es')
+  })
+})

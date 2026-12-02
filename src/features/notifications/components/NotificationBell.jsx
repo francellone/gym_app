@@ -30,6 +30,7 @@ import {
   UserCheck,
   TrendingUp,
   MessageSquare,
+  Lightbulb,
   X,
   ClipboardCheck,
   RefreshCw,
@@ -146,6 +147,17 @@ const TYPE_CONFIG = {
     color: 'text-texto2',
     bg: 'bg-gray-100',
   },
+  // v85: sugerencias de cambio sobre ejercicios
+  exercise_suggestion_received: {
+    Icon: Lightbulb,
+    color: 'text-primary-700',
+    bg: 'bg-durazno-100',
+  },
+  exercise_suggestion_decided: {
+    Icon: Lightbulb,
+    color: 'text-green-600',
+    bg: 'bg-green-100',
+  },
   personal_best_voided: {
     Icon: Undo2,
     color: 'text-amber-600',
@@ -204,6 +216,12 @@ export function getNotificationTargetUrl(notification) {
     case 'coach_link_request':
       // v65: la lista de personas muestra los pedidos pendientes arriba.
       return '/coach/students'
+    // v85: sugerencias de ejercicios → bandeja en Ejercicios. A una persona sin
+    // coach (autor) no se la lleva a ningún lado: la campana alcanza.
+    case 'exercise_suggestion_received':
+      return '/coach/exercises?sugerencias=recibidas'
+    case 'exercise_suggestion_decided':
+      return data.author_is_coach ? '/coach/exercises?sugerencias=enviadas' : null
     case 'student_note':
       return data.student_id ? `/coach/chat/${data.student_id}` : null
     case 'profile_change':

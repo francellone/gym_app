@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Library, Plus, Tag } from 'lucide-react'
+import { Library, Lightbulb, Plus, Tag } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthContext'
 import { useExerciseCatalog } from '../ExerciseCatalogContext'
 import {
@@ -11,6 +11,7 @@ import {
   matchesOrigin,
 } from '../libraries'
 import ExerciseFormModal from './ExerciseFormModal'
+import SuggestChangeModal from './SuggestChangeModal'
 import ExerciseThumb from '../images/ExerciseThumb'
 
 // ============================================================
@@ -60,6 +61,9 @@ export default function ExercisePicker({
   const [showModal, setShowModal] = useState(false)
   const coachIndex = useMemo(() => coachLibraryIndex(libraries), [libraries])
   const [originFilter, setOriginFilter] = useState(ORIGIN_ALL)
+  // v85: sugerir un cambio sobre el ejercicio elegido, si es ajeno y su dueño acepta
+  const [showSuggest, setShowSuggest] = useState(false)
+  const [suggestSent, setSuggestSent] = useState(false)
 
   // El filtro por etiqueta es interno salvo que el padre pase `options`.
   const ownsFilter = options === null
@@ -213,8 +217,43 @@ export default function ExercisePicker({
             </span>
           </button>
         </div>
+        {selected &&
+          !selected.archived_at &&
+          selected.created_by !== myId &&
+          coachIndex.get(selected.created_by)?.acceptsSuggestions && (
+            <div className="mt-1 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSuggestSent(false)
+                  setShowSuggest(true)
+                }}
+                className="text-[11px] text-primary-700 font-medium inline-flex items-center gap-1 hover:underline"
+              >
+                <Lightbulb size={12} aria-hidden="true" />
+                {t('coach.exercises.suggestions.suggestTitle')}
+              </button>
+              {suggestSent && (
+                <span role="status" className="text-[11px] text-green-700">
+                  {t('coach.exercises.suggestions.sentShort')}
+                </span>
+              )}
+            </div>
+          )}
         {children}
       </div>
+
+      {showSuggest && selected && (
+        <SuggestChangeModal
+          exercise={selected}
+          ownerName={coachIndex.get(selected.created_by)?.name || ''}
+          onClose={() => setShowSuggest(false)}
+          onSent={() => {
+            setShowSuggest(false)
+            setSuggestSent(true)
+          }}
+        />
+      )}
 
       {showModal && (
         <ExerciseFormModal

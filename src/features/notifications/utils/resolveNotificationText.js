@@ -67,6 +67,10 @@ export function resolveNotificationText(notification, t) {
   )
     return resolveCoachLink(notification, t)
 
+  // v85: sugerencias de cambio sobre ejercicios (dueño ↔ quien sugiere)
+  if (type === 'exercise_suggestion_received' || type === 'exercise_suggestion_decided')
+    return resolveExerciseSuggestion(notification, t)
+
   if (!STUDENT_TYPES.has(type)) return fallback
 
   const data = notification.data || {}
@@ -149,5 +153,25 @@ function resolveCoachLink(notification, t) {
   return {
     title: t(k('title'), { coach: data.coach_name || t(k('fallbackCoach')) }),
     body: t(k('body')),
+  }
+}
+
+function resolveExerciseSuggestion(notification, t) {
+  const data = notification.data || {}
+  const k = (suffix) => `notifications.types.${notification.type}.${suffix}`
+  const exercise = data.exercise_name || t(k('fallbackExercise'))
+  if (notification.type === 'exercise_suggestion_received') {
+    return {
+      title: t(k('title'), { name: data.author_name || t(k('fallbackName')), exercise }),
+      body: t(k('body')),
+    }
+  }
+  const result = ['approved', 'partially_approved', 'rejected'].includes(data.result)
+    ? data.result
+    : 'rejected'
+  return {
+    title: t(k(`title_${result}`), { owner: data.owner_name || t(k('fallbackOwner')), exercise }),
+    // La nota de quien decidió va tal cual la escribió (no se traduce).
+    body: notification.body || null,
   }
 }

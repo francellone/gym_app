@@ -111,3 +111,25 @@ describe('getNotificationTargetUrl', () => {
     expect(getNotificationTargetUrl({ type: 'algo_nuevo', data: {} })).toBeNull()
   })
 })
+
+describe('getNotificationTargetUrl — sugerencias (v85)', () => {
+  it('recibida → bandeja de Ejercicios', () => {
+    expect(getNotificationTargetUrl({ type: 'exercise_suggestion_received', data: {} })).toBe(
+      '/coach/exercises?sugerencias=recibidas'
+    )
+  })
+  it('decidida → Enviadas si quien sugirió es coach; si no, sin destino', () => {
+    expect(
+      getNotificationTargetUrl({
+        type: 'exercise_suggestion_decided',
+        data: { author_is_coach: true },
+      })
+    ).toBe('/coach/exercises?sugerencias=enviadas')
+    expect(
+      getNotificationTargetUrl({
+        type: 'exercise_suggestion_decided',
+        data: { author_is_coach: false },
+      })
+    ).toBeNull()
+  })
+})

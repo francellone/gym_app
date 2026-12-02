@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import {
   Dumbbell,
@@ -18,6 +19,7 @@ import {
   ImagePlus,
   Image as ImageIcon,
   Library,
+  Lightbulb,
 } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthContext'
 import { WEIGHT_MODES } from '@/features/plans/helpers'
@@ -27,6 +29,8 @@ import { fetchUsage, isReferenced, usageSummary } from '../exerciseUsage'
 import { filledSummary } from '../mergeFill'
 import DuplicatesModal from '../components/DuplicatesModal'
 import MyLibraryCard from '../components/MyLibraryCard'
+import SuggestionsPanel from '../components/SuggestionsPanel'
+import SuggestChangeModal from '../components/SuggestChangeModal'
 import {
   ORIGIN_ALL,
   ORIGIN_MINE,
@@ -210,6 +214,13 @@ export default function ExercisesLibraryPage() {
   // v84: bibliotecas ajenas que veo (etiqueta de dueño + filtro por origen)
   const [libraries, setLibraries] = useState([])
   const [filterOrigin, setFilterOrigin] = useState(ORIGIN_ALL)
+  // v85: sugerencias (?sugerencias=recibidas|enviadas viene de la campanita)
+  const [searchParams] = useSearchParams()
+  const suggestionsTab =
+    { recibidas: 'received', enviadas: 'sent' }[searchParams.get('sugerencias')] || null
+  const [suggestFor, setSuggestFor] = useState(null)
+  const [suggestionsKey, setSuggestionsKey] = useState(0)
+  const [suggestionSent, setSuggestionSent] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
@@ -423,6 +434,18 @@ export default function ExercisesLibraryPage() {
 
       {/* v84: compartir mi biblioteca / aceptar sugerencias */}
       <MyLibraryCard onChanged={fetchAll} />
+
+      {/* v85: sugerencias recibidas y enviadas */}
+      <SuggestionsPanel
+        initialTab={suggestionsTab}
+        refreshKey={suggestionsKey}
+        onApplied={fetchAll}
+      />
+      {suggestionSent && (
+        <p role="status" className="text-xs text-green-700 bg-green-50 rounded-xl px-3 py-2">
+          {t('coach.exercises.suggestions.sent')}
+        </p>
+      )}
 
       {/* Búsqueda + filtro por etiqueta */}
       <div className="flex gap-2 flex-wrap">
@@ -674,13 +697,29 @@ export default function ExercisesLibraryPage() {
                   {/* v62/v72: solo quien creó el ejercicio lo modifica, archiva,
                       fusiona o elimina. Los ajenos se usan tal cual. */}
                   {profile?.id && ex.created_by !== profile.id ? (
-                    <span
-                      className="p-2"
-                      title={t('coach.exercises.library.notOwnerTitle')}
-                      aria-label={t('coach.exercises.library.notOwnerTitle')}
-                    >
-                      <Lock size={14} className="text-texto3" />
-                    </span>
+                    <>
+                      {/* v85: si el dueño acepta sugerencias, se le puede proponer un cambio */}
+                      {!ex.archived_at && coachIndex.get(ex.created_by)?.acceptsSuggestions && (
+                        <button
+                          onClick={() => {
+                            setSuggestionSent(false)
+                            setSuggestFor(ex)
+                          }}
+                          className="btn-ghost p-2"
+                          title={t('coach.exercises.suggestions.suggestTitle')}
+                          aria-label={t('coach.exercises.suggestions.suggestTitle')}
+                        >
+                          <Lightbulb size={15} className="text-primary-600" />
+                        </button>
+                      )}
+                      <span
+                        className="p-2"
+                        title={t('coach.exercises.library.notOwnerTitle')}
+                        aria-label={t('coach.exercises.library.notOwnerTitle')}
+                      >
+                        <Lock size={14} className="text-texto3" />
+                      </span>
+                    </>
                   ) : ex.archived_at ? (
                     !ex.merged_into_id && (
                       <button
@@ -740,6 +779,19 @@ export default function ExercisesLibraryPage() {
           existingExercises={exercises.filter((e) => !e.archived_at)}
           onSave={handleSaved}
           onClose={() => setShowModal(false)}
+        />
+      )}
+
+      {suggestFor && (
+        <SuggestChangeModal
+          exercise={suggestFor}
+          ownerName={coachIndex.get(suggestFor.created_by)?.name || ''}
+          onClose={() => setSuggestFor(null)}
+          onSent={() => {
+            setSuggestFor(null)
+            setSuggestionSent(true)
+            setSuggestionsKey((k) => k + 1)
+          }}
         />
       )}
 

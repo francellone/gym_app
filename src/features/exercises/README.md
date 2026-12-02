@@ -59,5 +59,17 @@ Reemplaza el modelo v62/v72 "biblioteca base de Anto + pedir acceso".
 - Biblioteca y `ExercisePicker` filtran por origen; el buscador agrupa (propios, cada coach,
   comunidad). Lo archivado ajeno no se muestra.
 - Dejar de compartir no rompe planes ajenos: `my_plan_exercise_ids()` sigue en la policy.
-- Sugerencias (etapa 2) e imagen sugerida (etapa 3): ver doc del proyecto
-  `claude/plan-bibliotecas-compartidas.md`.
+- Imagen sugerida (etapa 3): ver doc del proyecto `claude/plan-bibliotecas-compartidas.md`.
+
+## Sugerencias de cambio (v85, 2026-12-02)
+
+- Quien ve un ejercicio ajeno (coach o persona sin coach) y cuyo dueño acepta sugerencias
+  propone cambios con `SuggestChangeModal` (ícono de lamparita en la biblioteca, o "Sugerir un
+  cambio" debajo del buscador del armador). Solo viaja lo que cambió, con un porqué obligatorio;
+  volver a sugerir reemplaza la pendiente.
+- `SuggestionsPanel` (arriba de Ejercicios): "Para revisar" (dueño: aprobar todo, una parte o
+  nada, con conflictos marcados si el campo cambió después) y "Enviadas" (autor: estado y retirar).
+- Base: tabla `exercise_suggestions` + RPC `suggest_exercise_change`, `withdraw_exercise_suggestion`,
+  `decide_exercise_suggestion`, `my_exercise_suggestions`. `suggestions.js` espeja las claves y la
+  normalización de las funciones SQL `exercise_suggestion_*`: si cambia una, cambiar la otra.
+- Avisos `exercise_suggestion_received` / `_decided` (solo campana, texto por payload).
