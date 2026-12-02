@@ -253,6 +253,13 @@
       "es_name": "Name (Spanish)",
       "es_description": "Description (Spanish)",
       "es_technique_notes": "Technique notes (Spanish)"
-    }
+    },
+    "reach": "Right now {{people}} have it in their current plan, and it appears in {{plans}}.",
+    "reachPeople_one": "{{count}} person",
+    "reachPeople_other": "{{count}} people",
+    "reachPlans_one": "{{count}} saved plan",
+    "reachPlans_other": "{{count}} saved plans",
+    "reachOtherCoaches_one": "{{count}} other coach also uses it.",
+    "reachOtherCoaches_other": "{{count}} other coaches also use it."
   }
 }

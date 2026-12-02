@@ -7,6 +7,7 @@ import {
   PENDING,
   comparisonRows,
   copySuggestedImage,
+  fetchExerciseReach,
   removeImageQuietly,
   decideSuggestion,
   defaultSelection,
@@ -158,6 +159,19 @@ function ReceivedCard({ suggestion: s, onDone }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const pending = s.status === PENDING
+  // v87: alcance del cambio de nombre (se pide una vez, al tildar el nombre)
+  const nameSelected = pending && selected.includes('name')
+  const [reach, setReach] = useState(undefined)
+  useEffect(() => {
+    if (!nameSelected || reach !== undefined) return
+    let alive = true
+    fetchExerciseReach(s.exercise_id)
+      .then((r) => alive && setReach(r))
+      .catch(() => alive && setReach(null))
+    return () => {
+      alive = false
+    }
+  }, [nameSelected, reach, s.exercise_id])
 
   const toggle = (key) =>
     setSelected((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]))
@@ -252,9 +266,22 @@ function ReceivedCard({ suggestion: s, onDone }) {
         })}
       </ul>
 
-      {pending && selected.includes('name') && (
+      {nameSelected && (
         <p className="text-[11px] text-amber-700 bg-amber-50 rounded-lg px-2 py-1.5">
           {t('coach.exercises.suggestions.nameWarning')}
+          {reach && (
+            <span className="block mt-0.5 font-medium">
+              {t('coach.exercises.suggestions.reach', {
+                people: t('coach.exercises.suggestions.reachPeople', { count: reach.people }),
+                plans: t('coach.exercises.suggestions.reachPlans', { count: reach.plans }),
+              })}
+              {reach.other_coaches > 0 &&
+                ' ' +
+                  t('coach.exercises.suggestions.reachOtherCoaches', {
+                    count: reach.other_coaches,
+                  })}
+            </span>
+          )}
         </p>
       )}
 

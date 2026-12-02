@@ -213,6 +213,17 @@ export async function decideSuggestion(id, fields, note, imagePath = null) {
   return data
 }
 
+/**
+ * v87: alcance real del ejercicio (solo para su dueño): planes guardados que lo usan,
+ * personas que lo tienen en su plan vigente y otros coaches que lo usan.
+ * → { plans, people, other_coaches } | null
+ */
+export async function fetchExerciseReach(exerciseId) {
+  const { data, error } = await supabase.rpc('exercise_reach', { p_exercise: exerciseId })
+  if (error) throw error
+  return (Array.isArray(data) ? data[0] : data) || null
+}
+
 /** as = 'owner' (las que me hicieron) | 'author' (las que hice) */
 export async function fetchSuggestions(as) {
   const { data, error } = await supabase.rpc('my_exercise_suggestions', { p_as: as })

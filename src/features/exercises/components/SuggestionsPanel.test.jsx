@@ -7,6 +7,7 @@ let author = []
 let decided = []
 let withdrawn = []
 let copies = []
+let reach = null
 let removed = []
 vi.mock('../suggestions', async () => {
   const real = await vi.importActual('../suggestions')
@@ -23,6 +24,7 @@ vi.mock('../suggestions', async () => {
     removeImageQuietly: async (path) => {
       if (path) removed.push(path)
     },
+    fetchExerciseReach: async () => reach,
     withdrawSuggestion: async (id) => {
       withdrawn.push(id)
     },
@@ -145,5 +147,20 @@ describe('SuggestionsPanel', () => {
     await waitFor(() => expect(decided).toHaveLength(1))
     expect(copies).toEqual([])
     expect(removed).toEqual(['suggestions/u/ex-9/1.webp'])
+  })
+
+  it('v87: al tildar el nombre muestra a cuántas personas y planes afecta', async () => {
+    owner = [RECEIVED]
+    reach = { plans: 12, people: 1, other_coaches: 2 }
+    render(<SuggestionsPanel />)
+    await screen.findByText('Lo cambiaste después')
+    await userEvent.click(screen.getAllByRole('checkbox')[0])
+    expect(
+      await screen.findByText(
+        /Hoy lo tienen 1 persona en su plan vigente y aparece en 12 planes guardados/
+      )
+    ).toBeInTheDocument()
+    expect(screen.getByText(/También lo usan 2 coaches más/)).toBeInTheDocument()
+    reach = null
   })
 })

@@ -118,7 +118,7 @@ describe('getNotificationTargetUrl — sugerencias (v85)', () => {
       '/coach/exercises?sugerencias=recibidas'
     )
   })
-  it('decidida → Enviadas si quien sugirió es coach; si no, sin destino', () => {
+  it('decidida → Enviadas del coach, o el Inicio de la persona sin coach', () => {
     expect(
       getNotificationTargetUrl({
         type: 'exercise_suggestion_decided',
@@ -130,6 +130,6 @@ describe('getNotificationTargetUrl — sugerencias (v85)', () => {
         type: 'exercise_suggestion_decided',
         data: { author_is_coach: false },
       })
-    ).toBeNull()
+    ).toBe('/student?sugerencias=enviadas')
   })
 })

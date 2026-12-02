@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { format, subDays, eachDayOfInterval, isToday } from 'date-fns'
@@ -23,11 +23,13 @@ import { useCelebrations } from '@/features/milestones/celebrationContextValue'
 import { computeDayTallies } from '@/features/students/dayTalliesLogic'
 import DayTalliesBadge from '@/features/students/components/DayTalliesBadge'
 import SelfTrainingActions from '@/features/selfTraining/components/SelfTrainingActions'
+import SuggestionsPanel from '@/features/exercises/components/SuggestionsPanel'
 import { isSelfCoached } from '@/features/selfTraining/api'
 
 export default function StudentDashboard() {
   const { profile } = useAuth()
   const { t } = useTranslation()
+  const [searchParams] = useSearchParams()
   const [assignments, setAssignments] = useState([])
   const [weekLogs, setWeekLogs] = useState([])
   // Etapa 5 celebraciones (decisión Franco 2026-09-25): la racha del Inicio
@@ -259,6 +261,13 @@ export default function StudentDashboard() {
         {isSelfCoached(profile) && activePlan && (
           <SelfTrainingActions
             ownPlanId={activePlan.plan?.created_by === profile.id ? activePlan.plan_id : null}
+          />
+        )}
+
+        {/* v87: sugerencias que mandó quien entrena sin coach (no aparece si no hay) */}
+        {isSelfCoached(profile) && (
+          <SuggestionsPanel
+            initialTab={searchParams.get('sugerencias') === 'enviadas' ? 'sent' : null}
           />
         )}
 

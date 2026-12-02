@@ -217,11 +217,13 @@ export function getNotificationTargetUrl(notification) {
       // v65: la lista de personas muestra los pedidos pendientes arriba.
       return '/coach/students'
     // v85: sugerencias de ejercicios → bandeja en Ejercicios. A una persona sin
-    // coach (autor) no se la lleva a ningún lado: la campana alcanza.
+    // coach (autor) se la lleva a su Inicio, donde ve sus enviadas (v87).
     case 'exercise_suggestion_received':
       return '/coach/exercises?sugerencias=recibidas'
     case 'exercise_suggestion_decided':
-      return data.author_is_coach ? '/coach/exercises?sugerencias=enviadas' : null
+      return data.author_is_coach
+        ? '/coach/exercises?sugerencias=enviadas'
+        : '/student?sugerencias=enviadas'
     case 'student_note':
       return data.student_id ? `/coach/chat/${data.student_id}` : null
     case 'profile_change':
