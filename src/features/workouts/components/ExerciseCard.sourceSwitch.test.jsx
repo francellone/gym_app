@@ -177,6 +177,28 @@ describe('switch Coach / Última vez', () => {
   })
 })
 
+describe('Última vez con lo mismo en todas las series', () => {
+  it('usa la vista compacta de la coach y marca lo que difiere', async () => {
+    const user = userEvent.setup()
+    renderCard({
+      lastLog: {
+        ...lastDistinto,
+        actual_reps_jsonb: [8, 8, 8],
+        actual_weights_jsonb: [42.5, 42.5, 42.5],
+      },
+    })
+    await expand(user)
+    await user.click(screen.getByRole('button', { name: 'Última vez' }))
+    // Compacto: Series / Reps por serie / Peso por serie, sin repetir filas
+    expect(screen.getByText(/reps por serie/i)).toBeInTheDocument()
+    expect(screen.getByText('42.5 kg')).toBeInTheDocument()
+    expect(screen.getByText('coach 10')).toBeInTheDocument()
+    expect(screen.getByText('coach 40 kg')).toBeInTheDocument()
+    // Las series coinciden (3 y 3): sin marca
+    expect(screen.queryByText('coach 3')).not.toBeInTheDocument()
+  })
+})
+
 describe('encabezado sin la línea "Última vez"', () => {
   it('no muestra el resumen de máximos y ofrece el chat con texto', () => {
     renderCard({ lastLog: lastDistinto, onOpenChat: vi.fn(), noteCount: 0 })
@@ -186,12 +208,50 @@ describe('encabezado sin la línea "Última vez"', () => {
     )
   })
 
-  it('el chat abre con el ejercicio y no despliega la tarjeta', async () => {
+  it('sin mensajes, el globito abre el panel para empezar a escribir', async () => {
     const user = userEvent.setup()
     const onOpenChat = vi.fn()
-    renderCard({ onOpenChat, noteCount: 2 })
+    renderCard({ onOpenChat, noteCount: 0 })
     await user.click(screen.getByRole('button', { name: /chat del ejercicio/i }))
     expect(onOpenChat).toHaveBeenCalledWith(EXERCISE_ID, 'Hip Thrust')
     expect(screen.queryByText(/lo que te dejó tu coach/i)).not.toBeInTheDocument()
+  })
+
+  it('con mensajes, la conversación se despliega recién al tocar el globito', async () => {
+    const user = userEvent.setup()
+    const onOpenChat = vi.fn()
+    renderCard({
+      onOpenChat,
+      noteCount: 2,
+      previewNote: {
+        id: 'n1',
+        author_role: 'coach',
+        body: 'Bajá la cadera hasta el banco',
+        created_at: '2026-12-01T10:00:00Z',
+      },
+    })
+    const chat = screen.getByRole('button', { name: /chat del ejercicio/i })
+    expect(chat).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(/bajá la cadera/i)).not.toBeInTheDocument()
+    await user.click(chat)
+    expect(chat).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(/bajá la cadera/i)).toBeInTheDocument()
+    expect(onOpenChat).not.toHaveBeenCalled()
+    // La tarjeta no se abrió: no está la vista de confirmación.
+    expect(screen.queryByText(/lo que te dejó tu coach/i)).not.toBeInTheDocument()
+    await user.click(chat)
+    expect(screen.queryByText(/bajá la cadera/i)).not.toBeInTheDocument()
+  })
+
+  it('al abrir la tarjeta la conversación no aparece sola', async () => {
+    const user = userEvent.setup()
+    renderCard({
+      onOpenChat: vi.fn(),
+      noteCount: 1,
+      previewNote: { id: 'n1', author_role: 'coach', body: 'Bajá la cadera', created_at: null },
+    })
+    await expand(user)
+    expect(screen.getByText(/lo que te dejó tu coach/i)).toBeInTheDocument()
+    expect(screen.queryByText(/bajá la cadera/i)).not.toBeInTheDocument()
   })
 })

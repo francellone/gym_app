@@ -166,6 +166,9 @@ export default function ExerciseCard({
   // Propuesta B (2026-12-03): qué valores muestra (y guarda) la vista de
   // confirmación: 'coach' (lo prescripto) | 'last' (lo de la última vez).
   const [valuesSource, setValuesSource] = useState('coach')
+  // La conversación del ejercicio se despliega al tocar el globito (antes
+  // aparecía siempre al abrir la tarjeta).
+  const [showChat, setShowChat] = useState(false)
 
   // setsCount: cantidad sugerida por el coach (para inicialización y display)
   const setsCount = parseInt(suggestedSets || planEx.suggested_sets) || 0
@@ -485,6 +488,29 @@ export default function ExerciseCard({
     // Pasados 7 días formatRelativeDate devuelve DD/MM: no repetir la fecha.
     return /^\d{2}\/\d{2}$/.test(rel) || rel === short ? short : `${short} · ${rel}`
   })()
+
+  // Resumen de lo de la coach para la vista compacta (una sola fila por dato).
+  const coachRepsSummary = isUniformPerSet(coachRepsCmp)
+    ? coachRepsCmp[0] || '—'
+    : coachRepsCmp.join(', ')
+  const coachWeightsSummary = coachWeightsCmp.every((w) => !w)
+    ? '—'
+    : isUniformPerSet(coachWeightsCmp)
+      ? `${coachWeightsCmp[0]} kg`
+      : `${coachWeightsCmp.join(', ')} kg`
+  // Un valor de la vista compacta: en Última vez, si difiere de la coach, va
+  // en ámbar con el de la coach debajo (igual que en la tabla por serie).
+  const cmpCell = (value, differs, coachValue) =>
+    differs ? (
+      <span className="inline-flex flex-col items-end leading-tight">
+        <span className="text-amber-800">{value || '—'}</span>
+        <span className="text-[10px] font-normal text-amber-700">
+          {t('workout.valuesSource.coachValue', { value: coachValue })}
+        </span>
+      </span>
+    ) : (
+      value || '—'
+    )
 
   // Cambia lo que muestra la tabla y lo que guardan "Lo hice tal cual" y
   // "Lo hice distinto" (decisión Franco: se guarda lo que está elegido).
@@ -1180,12 +1206,18 @@ export default function ExerciseCard({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation()
-                          onOpenChat(planEx.exercise_id, exText.name)
+                          // Con mensajes: despliega la conversación en la tarjeta.
+                          // Sin mensajes: abre el panel para empezar a escribir.
+                          if (noteCount > 0) setShowChat((v) => !v)
+                          else onOpenChat(planEx.exercise_id, exText.name)
                         }}
                         aria-label={t('workout.exActions.chatAria', { count: noteCount })}
+                        aria-expanded={noteCount > 0 ? showChat : undefined}
                         className={`inline-flex items-center gap-1 min-h-9 px-2.5 rounded-full border text-xs font-medium transition-colors ${
                           noteCount > 0
-                            ? 'bg-durazno-50 border-durazno-200 text-primary-700'
+                            ? showChat
+                              ? 'bg-primary-700 border-primary-700 text-white'
+                              : 'bg-primary-600 border-primary-600 text-white hover:bg-primary-700'
                             : 'bg-white border-linea text-gray-500 hover:bg-gray-50'
                         }`}
                       >
@@ -1243,19 +1275,23 @@ export default function ExerciseCard({
           </div>
         )}
 
-        {/* Expanded content */}
-        {expanded && (
-          <div className="border-t border-gray-100 p-4 space-y-4">
-            {/* Q1 — última nota del coach + botón "Ver chat completo".
-                Va antes de la técnica para que sea lo primero que ve
-                el alumno al expandir (lo que más urge a Anto). */}
+        {/* Conversación del ejercicio (2026-12-03): se despliega con el globito,
+            con la tarjeta abierta o cerrada. Pedido de Franco: antes aparecía
+            siempre al abrir la tarjeta y ocupaba lugar aunque no se buscara. */}
+        {showChat && noteCount > 0 && (
+          <div className="border-t border-gray-100 px-4 py-3">
             <ExerciseHistoryBodyBlock
               previewNote={previewNote}
               noteCount={noteCount}
               exerciseId={planEx.exercise_id}
               onOpenChat={() => onOpenChat?.(planEx.exercise_id, exText.name)}
             />
+          </div>
+        )}
 
+        {/* Expanded content */}
+        {expanded && (
+          <div className="border-t border-gray-100 p-4 space-y-4">
             {/* Technique notes */}
             {/* Nota técnica (CÓMO se hace): siempre visible al expandir.
                 extra_notes es por-plan y queda canónica (ver handoff de i18n de extra_notes) */}
@@ -1329,14 +1365,20 @@ export default function ExerciseCard({
                   )}
                 </div>
 
-                {setsForConfirm > 0 && confirmIsUniform && !inLastMode ? (
+                {setsForConfirm > 0 && confirmIsUniform ? (
                   /* Compacto: el coach puso lo mismo en todas las series (18 de
                      21 ejercicios del plan de Franco). La tabla por serie
                      queda para cuando diferenció. */
                   <dl className="rounded-xl bg-white border border-gray-200 divide-y divide-gray-100 text-sm">
                     <div className="flex items-center justify-between px-3 py-2">
                       <dt className="text-gray-500">{t('workout.setsLabel')}</dt>
-                      <dd className="font-semibold text-gray-900">{setsForConfirm}</dd>
+                      <dd className="font-semibold text-gray-900">
+                        {cmpCell(
+                          setsForConfirm,
+                          inLastMode && setsForConfirm !== coachCount,
+                          coachCount
+                        )}
+                      </dd>
                     </div>
                     <div className="flex items-center justify-between px-3 py-2">
                       <dt className="text-gray-500">
@@ -1350,15 +1392,30 @@ export default function ExerciseCard({
                               })
                             : t('workout.repsPerSetLabel')}
                       </dt>
-                      <dd className="font-semibold text-gray-900">{logData.actual_reps_arr[0]}</dd>
+                      <dd className="font-semibold text-gray-900">
+                        {cmpCell(
+                          logData.actual_reps_arr[0],
+                          inLastMode &&
+                            !coachRepsCmp.every((r) => sameValue(r, logData.actual_reps_arr[0])),
+                          coachRepsSummary
+                        )}
+                      </dd>
                     </div>
                     {showWeightInputs && (
                       <div className="flex items-center justify-between px-3 py-2">
                         <dt className="text-gray-500">{t('workout.weightPerSetLabel')}</dt>
                         <dd className="font-semibold text-gray-900">
-                          {logData.actual_weights_arr[0]
-                            ? `${logData.actual_weights_arr[0]} kg`
-                            : '—'}
+                          {cmpCell(
+                            logData.actual_weights_arr[0]
+                              ? `${logData.actual_weights_arr[0]} kg`
+                              : '—',
+                            inLastMode &&
+                              weightSource !== 'last' &&
+                              !coachWeightsCmp.every((w) =>
+                                sameValue(w, logData.actual_weights_arr[0])
+                              ),
+                            coachWeightsSummary
+                          )}
                         </dd>
                       </div>
                     )}
