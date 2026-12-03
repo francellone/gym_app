@@ -67,13 +67,14 @@ export function pickLastLogPerExercise(logs, planExercises, options = {}) {
     if (completedOnly && !isLogDone(log)) continue // v54: un omitido nunca es 'última vez'
     if (excludeDate && log.logged_date === excludeDate) continue
 
-    // doc 49: resolvemos exercise_id desde el join embebido (cross-plan)
-    // con fallback al mapa de planExercises del plan activo. El embebido
-    // permite agrupar logs de plan_exercises que NO están en el plan actual
-    // (planes anteriores con el mismo ejercicio de catálogo). El fallback
-    // mantiene los tests y callers que pasan planExercises sin join.
+    // v88: primero el exercise_id del propio registro (el ejercicio que se
+    // HIZO; lo fija el trigger al insertar). Si la coach cambió después el
+    // ejercicio del casillero, plan_exercise.exercise_id apunta al nuevo y
+    // la "última vez" mostraba datos de otro ejercicio (118 registros al
+    // 2026-12-03). doc 49: el join embebido y el mapa del plan activo quedan
+    // de fallback para registros sin exercise_id y para los tests viejos.
     const planEx = planExById.get(log.plan_exercise_id)
-    const exerciseId = log.plan_exercise?.exercise_id || planEx?.exercise_id
+    const exerciseId = log.exercise_id || log.plan_exercise?.exercise_id || planEx?.exercise_id
     if (!exerciseId) continue
 
     const prev = byExercise.get(exerciseId)

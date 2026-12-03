@@ -292,10 +292,10 @@ export default function TodayWorkoutPage() {
   // Se popula desde recentLogsRes que ya se trae para la sugerencia
   // del día inicial.
   const [recentLogs, setRecentLogs] = useState(initialSnapshot?.recentLogs ?? [])
-  // Q1 — workout_logs recientes COMPLETOS del plan (con actual_weights_jsonb,
-  // actual_reps_jsonb, perceived_difficulty) para mostrar "Última vez" en
-  // el header de cada card. recentLogs (Q2) trae solo 3 columnas; este
-  // dataset trae todo lo necesario para `formatLastLogSummary`.
+  // Q1 — historial de los ejercicios del plan (v88, RPC
+  // get_plan_exercise_history): hasta 50 registros hechos por ejercicio, de
+  // cualquier plan. De acá salen la "Última vez" de cada card y la referencia
+  // del aviso de valor fuera de rango. recentLogs (Q2) trae solo 3 columnas.
   const [recentExerciseLogs, setRecentExerciseLogs] = useState(
     initialSnapshot?.recentExerciseLogs ?? []
   )
@@ -579,27 +579,37 @@ export default function TodayWorkoutPage() {
           .eq('plan_id', assignData.plan_id)
           .order('logged_date', { ascending: false })
           .limit(500),
-        // Q1 — logs completos para mostrar "Última vez" por ejercicio.
-        // Excluimos la fecha actual: queremos histórico, no reflejo del
-        // log que el alumno acaba de cargar (esa info se ve en el header
-        // del propio card en formato "✓ 3s · Xkg · PSE Y").
+        // Q1 — historial de los ejercicios del plan para "Última vez" y para la
+        // referencia del aviso de valor fuera de rango (v88). Excluye la fecha
+        // que se carga: queremos histórico, no el log que se acaba de guardar.
         //
-        // doc 49: CROSS-PLAN. NO filtramos por plan_id: la "última vez" del
-        // ejercicio debe arrastrar el historial de planes anteriores (mismo
-        // exercise_id de catálogo). Embebemos exercise_id vía join para que el
-        // reductor pueda agrupar logs de plan_exercises que NO están en el
-        // plan activo.
-        supabase
-          .from('workout_logs')
-          .select(
-            'id, plan_exercise_id, logged_date, actual_sets, actual_weight, actual_weights, actual_weights_jsonb, actual_reps, actual_reps_jsonb, perceived_difficulty, completed, status, created_at, reps_unit, exercise_id, plan_exercise:plan_exercises!plan_exercise_id(exercise_id)'
-          )
-          .eq('student_id', studentId)
-          .eq('completed', true)
-          .lt('logged_date', selectedDate)
-          .order('logged_date', { ascending: false })
-          .order('id', { ascending: false })
-          .limit(300),
+        // CROSS-PLAN (doc 49): trae registros de planes anteriores del mismo
+        // ejercicio de catálogo. Agrupa por workout_logs.exercise_id (lo que se
+        // hizo), no por el ejercicio que hoy ocupa el casillero.
+        //
+        // Antes era un .limit(300) sobre todos los registros de la persona:
+        // un ejercicio sin hacer hace ~6 semanas quedaba sin "última vez".
+        // Ahora: hasta 50 registros por ejercicio del plan, paginado.
+        // Si la RPC falla (o la migración no está aplicada) la pantalla sigue,
+        // solo sin "última vez".
+        fetchAllRows((from, to) =>
+          supabase
+            .rpc('get_plan_exercise_history', {
+              p_student_id: studentId,
+              p_plan_id: assignData.plan_id,
+              p_before: selectedDate,
+            })
+            .select(
+              'id, plan_exercise_id, logged_date, actual_sets, actual_weight, actual_weights, actual_weights_jsonb, actual_reps, actual_reps_jsonb, perceived_difficulty, completed, status, created_at, reps_unit, exercise_id, weight_mode, unilateral'
+            )
+            .range(from, to)
+        ).then(
+          (data) => ({ data, error: null }),
+          (error) => {
+            console.warn('[última vez] no se pudo leer el historial:', error)
+            return { data: [], error }
+          }
+        ),
         // Q1 — block_logs históricos para aerobic/circuit "Última vez".
         supabase
           .from('workout_block_logs')

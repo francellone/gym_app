@@ -27,6 +27,25 @@ const PE = [
 ]
 
 describe('pickLastLogPerExercise', () => {
+  it('v88: agrupa por el ejercicio que se hizo aunque la coach haya cambiado el casillero', () => {
+    // pe-c hoy es "ex-dead", pero el registro se hizo cuando el casillero
+    // tenía otro ejercicio: no puede aparecer como "última vez" de ex-dead.
+    const logs = [
+      {
+        id: 'l-viejo',
+        plan_exercise_id: 'pe-c',
+        exercise_id: 'ex-rdl',
+        plan_exercise: { exercise_id: 'ex-dead' },
+        logged_date: '2026-11-10',
+        completed: true,
+        status: 'done',
+      },
+    ]
+    const map = pickLastLogPerExercise(logs, PE)
+    expect(map.has('ex-dead')).toBe(false)
+    expect(map.get('ex-rdl').id).toBe('l-viejo')
+  })
+
   it('v54: un registro omitido nunca es "última vez", aunque sea el más reciente', () => {
     // Esto alimenta el prellenado del peso: si la última vez fue una
     // omisión, el prellenado tiene que ir a buscar la anterior de verdad.
