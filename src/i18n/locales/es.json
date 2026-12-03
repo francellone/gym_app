@@ -613,7 +613,29 @@
       "placeholderCoach": "Escribir sobre este ejercicio…",
       "seeAll_one": "Ver {{count}} mensaje",
       "seeAll_other": "Ver los {{count}} mensajes"
-    }
+    },
+    "exActions": {
+      "write": "Escribir",
+      "whatIs": "Qué es",
+      "video": "Video",
+      "chatAria_one": "Chat del ejercicio, {{count}} mensaje",
+      "chatAria_other": "Chat del ejercicio, {{count}} mensajes"
+    },
+    "valuesSource": {
+      "aria": "Qué valores ver",
+      "coach": "Coach",
+      "last": "Última vez",
+      "same": "Igual que la última vez",
+      "coachValue": "coach {{value}}"
+    },
+    "lastTimeViewTitle": "Lo que hiciste la última vez",
+    "lastTimeViewTitleCoach": "Lo que hizo la última vez",
+    "lastTimeSavesThese": "«Lo hice tal cual» guarda estos valores.",
+    "lastTimeSavesTheseCoach": "«Lo hizo tal cual» guarda estos valores.",
+    "sameAsLastHint": "Es lo mismo que hiciste el {{date}}.",
+    "sameAsLastHintCoach": "Es lo mismo que hizo el {{date}}.",
+    "sameAsLastHintPse": "Es lo mismo que hiciste el {{date}}, con PSE {{pse}}.",
+    "sameAsLastHintPseCoach": "Es lo mismo que hizo el {{date}}, con PSE {{pse}}."
   },
   "progress": {
     "title": "Mi progreso",

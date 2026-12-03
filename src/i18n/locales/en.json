@@ -613,7 +613,29 @@
       "placeholderCoach": "Write about this exercise…",
       "seeAll_one": "See {{count}} message",
       "seeAll_other": "See all {{count}} messages"
-    }
+    },
+    "exActions": {
+      "write": "Write",
+      "whatIs": "What it is",
+      "video": "Video",
+      "chatAria_one": "Exercise chat, {{count}} message",
+      "chatAria_other": "Exercise chat, {{count}} messages"
+    },
+    "valuesSource": {
+      "aria": "Which values to show",
+      "coach": "Coach",
+      "last": "Last time",
+      "same": "Same as last time",
+      "coachValue": "coach {{value}}"
+    },
+    "lastTimeViewTitle": "What you did last time",
+    "lastTimeViewTitleCoach": "What they did last time",
+    "lastTimeSavesThese": "“Did it as set” saves these values.",
+    "lastTimeSavesTheseCoach": "“Did it as set” saves these values.",
+    "sameAsLastHint": "Same as what you did on {{date}}.",
+    "sameAsLastHintCoach": "Same as what they did on {{date}}.",
+    "sameAsLastHintPse": "Same as what you did on {{date}}, at RPE {{pse}}.",
+    "sameAsLastHintPseCoach": "Same as what they did on {{date}}, at RPE {{pse}}."
   },
   "progress": {
     "title": "My progress",

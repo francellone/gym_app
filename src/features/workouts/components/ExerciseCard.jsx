@@ -15,6 +15,8 @@ import {
   Pencil,
   History,
   MessageSquarePlus,
+  MessageCircle,
+  Check,
 } from 'lucide-react'
 import { cascadeSetValue } from '@/features/plans/seriesCascade'
 import { expandPerSet, isUniformPerSet } from '@/features/plans/prescriptionRead'
@@ -40,7 +42,7 @@ import { outlierFromReference } from '@/features/milestones/milestoneRules'
 import { onLogEditRequest } from '@/features/milestones/editRequest'
 import ExerciseThumb from '@/features/exercises/images/ExerciseThumb'
 import { scrollIntoViewSoon } from '../guidedFlow'
-import { ExerciseHistoryHeaderLine, ExerciseHistoryBodyBlock } from './ExerciseHistoryPreview'
+import { ExerciseHistoryBodyBlock } from './ExerciseHistoryPreview'
 import { exerciseDisplay } from '@/features/exercises/exercise-display'
 import useLocalStorageDraft from '../hooks/useLocalStorageDraft'
 import { buildDraftKey, removeDraft } from '../draftStorage'
@@ -161,6 +163,9 @@ export default function ExerciseCard({
   // v54: el campo de comentario dentro de la vista de confirmación (antes
   // solo existía al pie del formulario, que ahora vive en "ajustar").
   const [showQuickNote, setShowQuickNote] = useState(false)
+  // Propuesta B (2026-12-03): qué valores muestra (y guarda) la vista de
+  // confirmación: 'coach' (lo prescripto) | 'last' (lo de la última vez).
+  const [valuesSource, setValuesSource] = useState('coach')
 
   // setsCount: cantidad sugerida por el coach (para inicialización y display)
   const setsCount = parseInt(suggestedSets || planEx.suggested_sets) || 0
@@ -427,6 +432,83 @@ export default function ExerciseCard({
     (!showWeightInputs ||
       isUniformPerSet(logData.actual_weights_arr.slice(0, setsForConfirm)) ||
       logData.actual_weights_arr.slice(0, setsForConfirm).every((w) => w === '' || w == null))
+
+  // ── Propuesta B: switch Coach / Última vez (2026-12-03) ──────────────
+  // Lo que la persona hizo la última vez, serie por serie. Reemplaza a la
+  // línea "Última vez" del encabezado, que mezclaba el peso máximo con las
+  // reps máximas (decía 65kg · 10r cuando fue 10×60, 8×65, 6×65).
+  const lastValues = useMemo(() => {
+    if (!lastLog || !isLogDone(lastLog)) return null
+    const reps = readLogReps(lastLog).map((r) => (r != null && r !== '' ? String(r) : ''))
+    const weights = readLogWeights(lastLog).map((w) => {
+      const n = parseFloat(w)
+      return Number.isFinite(n) && n > 0 ? String(n) : ''
+    })
+    let count = Math.max(reps.length, parseInt(lastLog.actual_sets) || 0)
+    if (maxSets < 99) count = Math.min(count, maxSets)
+    if (count === 0) return null
+    const repsArr = Array.from({ length: count }, (_, i) => reps[i] ?? '')
+    if (repsArr.every((r) => r === '')) return null
+    return {
+      count,
+      reps: repsArr,
+      weights: Array.from({ length: count }, (_, i) => weights[i] ?? ''),
+      date: lastLog.logged_date,
+      pse: lastLog.perceived_difficulty || null,
+    }
+  }, [lastLog, maxSets])
+  // Lo de la coach para comparar (si no puso kilos, los kilos ya son los de
+  // la última vez: weightSource 'last', y se comparan solo las reps).
+  const coachCount = setsCount || 1
+  const coachRepsCmp = Array.from({ length: coachCount }, (_, i) => suggestedRepsArr[i] || '')
+  const coachWeightsCmp = Array.from({ length: coachCount }, (_, i) => suggestedWeightsArr[i] || '')
+  const sameValue = (a, b) => {
+    const x = parseFloat(a)
+    const y = parseFloat(b)
+    if (Number.isNaN(x) || Number.isNaN(y)) return String(a ?? '').trim() === String(b ?? '').trim()
+    return x === y
+  }
+  const sameAsLast =
+    !!lastValues &&
+    lastValues.count === coachCount &&
+    lastValues.reps.every((r, i) => sameValue(r, coachRepsCmp[i])) &&
+    (!showWeightInputs ||
+      weightSource === 'last' ||
+      lastValues.weights.every((w, i) => sameValue(w, coachWeightsCmp[i])))
+  const showSourceSwitch = showConfirmView && !!lastValues && !sameAsLast
+  const showSameChip = showConfirmView && !!lastValues && sameAsLast
+  const inLastMode = showSourceSwitch && valuesSource === 'last'
+  const lastDateLabel = (() => {
+    if (!lastValues?.date) return ''
+    const short = formatShortDate(lastValues.date, i18n.language)
+    const rel = formatRelativeDate(lastValues.date, undefined, t)
+    // Pasados 7 días formatRelativeDate devuelve DD/MM: no repetir la fecha.
+    return /^\d{2}\/\d{2}$/.test(rel) || rel === short ? short : `${short} · ${rel}`
+  })()
+
+  // Cambia lo que muestra la tabla y lo que guardan "Lo hice tal cual" y
+  // "Lo hice distinto" (decisión Franco: se guarda lo que está elegido).
+  function chooseSource(next) {
+    if (next === valuesSource) return
+    setPendingAction(null)
+    setValuesSource(next)
+    if (next === 'last' && lastValues) {
+      setLogData((p) => ({
+        ...p,
+        actual_sets: String(lastValues.count),
+        actual_reps_arr: [...lastValues.reps],
+        actual_weights_arr: [...lastValues.weights],
+      }))
+    } else {
+      const pristine = buildPristineLogData()
+      setLogData((p) => ({
+        ...p,
+        actual_sets: pristine.actual_sets,
+        actual_reps_arr: pristine.actual_reps_arr,
+        actual_weights_arr: pristine.actual_weights_arr,
+      }))
+    }
+  }
 
   // v54: la serie 1 autocompleta a las series sincronizadas con ella (la
   // misma regla que el armador del coach, ver seriesCascade.js).
@@ -699,7 +781,10 @@ export default function ExerciseCard({
   // de peso siguen corriendo (un prescripto de 600 kg también es un error).
   async function confirmWithPse(pse) {
     setLogData((p) => ({ ...p, perceived_difficulty: pse }))
-    const data = buildSaveData({ entryMode: 'confirmed', pseOverride: pse })
+    // "Tal cual" con los valores de la última vez no es tal cual lo de la
+    // coach: queda como 'edited' para que el resumen de la coach no mienta.
+    const entryMode = inLastMode ? 'edited' : 'confirmed'
+    const data = buildSaveData({ entryMode, pseOverride: pse })
     const warn = validate(data)
     if (warn) {
       setPendingData(data)
@@ -763,6 +848,7 @@ export default function ExerciseCard({
         unilateral: initialUnilateral,
         reps_unit: null,
       })
+      setValuesSource('coach')
       setConfirmDelete(false)
       setEditing(false)
       setPendingAction(null)
@@ -782,6 +868,7 @@ export default function ExerciseCard({
     clearDraft()
     setDraftHintDismissed(true)
     setLogData((p) => ({ ...p, ...buildPristineLogData(), completed: p.completed }))
+    setValuesSource('coach')
     setEditing(false)
   }
 
@@ -1081,46 +1168,69 @@ export default function ExerciseCard({
                     )}
                   </div>
                 )}
-                <div className="flex items-center gap-1">
-                  <div className="flex-1 min-w-0">
-                    <ExerciseHistoryHeaderLine
-                      lastLog={lastLog}
-                      noteCount={noteCount}
-                      onOpenChat={() => onOpenChat?.(planEx.exercise_id, exText.name)}
-                    />
+                {/* Propuesta B (2026-12-03): la línea "Última vez" se fue (ahora vive
+                    en el switch de la vista de confirmación). Chat, "Qué es" y video
+                    quedan en una fila propia, con texto, alineados con el nombre. */}
+                {(typeof onOpenChat === 'function' ||
+                  exText.description ||
+                  planEx.exercise?.video_url?.startsWith('http')) && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {typeof onOpenChat === 'function' && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onOpenChat(planEx.exercise_id, exText.name)
+                        }}
+                        aria-label={t('workout.exActions.chatAria', { count: noteCount })}
+                        className={`inline-flex items-center gap-1 min-h-9 px-2.5 rounded-full border text-xs font-medium transition-colors ${
+                          noteCount > 0
+                            ? 'bg-durazno-50 border-durazno-200 text-primary-700'
+                            : 'bg-white border-linea text-gray-500 hover:bg-gray-50'
+                        }`}
+                      >
+                        <MessageCircle size={14} aria-hidden="true" />
+                        {noteCount > 0 ? (
+                          <span className="font-bold">{noteCount}</span>
+                        ) : (
+                          t('workout.exActions.write')
+                        )}
+                      </button>
+                    )}
+                    {/* "Qué es": revela la descripción sin abrir el registro */}
+                    {exText.description && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setShowDescription((v) => !v)
+                        }}
+                        title={t('workout.exerciseInfo')}
+                        aria-expanded={showDescription}
+                        className={`inline-flex items-center gap-1 min-h-9 px-2.5 rounded-full border text-xs font-medium transition-colors ${
+                          showDescription
+                            ? 'bg-durazno-50 border-durazno-200 text-primary-700'
+                            : 'bg-white border-linea text-gray-500 hover:bg-gray-50'
+                        }`}
+                      >
+                        <Info size={14} aria-hidden="true" />
+                        {t('workout.exActions.whatIs')}
+                      </button>
+                    )}
+                    {planEx.exercise?.video_url && planEx.exercise.video_url.startsWith('http') && (
+                      <a
+                        href={planEx.exercise.video_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-full border border-linea bg-white text-xs font-medium text-primary-700 hover:bg-durazno-50"
+                      >
+                        <PlayCircle size={14} aria-hidden="true" />
+                        {t('workout.exActions.video')}
+                      </a>
+                    )}
                   </div>
-                  {/* "i" de información: revela la descripción (QUÉ es) sin abrir el registro */}
-                  {exText.description && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setShowDescription((v) => !v)
-                      }}
-                      title={t('workout.exerciseInfo')}
-                      aria-label={t('workout.exerciseInfo')}
-                      aria-expanded={showDescription}
-                      className={`p-1.5 rounded-lg transition-colors ${
-                        showDescription
-                          ? 'text-indigo-600 bg-indigo-50'
-                          : 'text-gray-400 hover:bg-gray-100'
-                      }`}
-                    >
-                      <Info size={18} />
-                    </button>
-                  )}
-                  {planEx.exercise?.video_url && planEx.exercise.video_url.startsWith('http') && (
-                    <a
-                      href={planEx.exercise.video_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="p-1.5 text-primary-600 hover:bg-durazno-50 rounded-lg"
-                    >
-                      <PlayCircle size={18} />
-                    </a>
-                  )}
-                </div>
+                )}
               </div>
             )}
           </div>
@@ -1171,12 +1281,55 @@ export default function ExerciseCard({
 
             {/* v54 — vista de confirmación: lo prescripto en lectura + 3 salidas */}
             {showConfirmView ? (
-              <div className="space-y-3 bg-gray-50 rounded-xl p-3">
-                <p className="text-xs font-semibold text-gray-700">
-                  {tv('workout.prescribedTitle')}
-                </p>
+              <div
+                className={`space-y-3 rounded-xl p-3 ${inLastMode ? 'bg-durazno-50' : 'bg-gray-50'}`}
+              >
+                <div className="flex flex-wrap items-center gap-2 min-h-8">
+                  <p className="flex-[1_1_9rem] text-xs font-semibold text-gray-700">
+                    {inLastMode ? tv('workout.lastTimeViewTitle') : tv('workout.prescribedTitle')}
+                    {inLastMode && (
+                      <span className="block text-[11px] font-normal text-gray-500">
+                        {[
+                          lastDateLabel,
+                          lastValues?.pse && t('workout.pseValue', { value: lastValues.pse }),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    )}
+                  </p>
+                  {/* Propuesta B: Coach / Última vez. Si coinciden, no hay nada
+                      que alternar: se dice "Igual que la última vez". */}
+                  {showSourceSwitch && (
+                    <div
+                      role="group"
+                      aria-label={t('workout.valuesSource.aria')}
+                      className="flex flex-shrink-0 rounded-full border border-linea bg-white p-0.5"
+                    >
+                      {['coach', 'last'].map((src) => (
+                        <button
+                          key={src}
+                          type="button"
+                          aria-pressed={valuesSource === src}
+                          onClick={() => chooseSource(src)}
+                          className={`min-h-8 rounded-full px-3 text-[11.5px] font-semibold transition-colors ${
+                            valuesSource === src ? 'bg-primary-600 text-white' : 'text-gray-500'
+                          }`}
+                        >
+                          {t(`workout.valuesSource.${src}`)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {showSameChip && (
+                    <span className="inline-flex min-h-7 flex-shrink-0 items-center gap-1 rounded-full bg-green-100 px-2.5 text-[11.5px] font-medium text-green-700">
+                      <Check size={13} aria-hidden="true" />
+                      {t('workout.valuesSource.same')}
+                    </span>
+                  )}
+                </div>
 
-                {setsForConfirm > 0 && confirmIsUniform ? (
+                {setsForConfirm > 0 && confirmIsUniform && !inLastMode ? (
                   /* Compacto: el coach puso lo mismo en todas las series (18 de
                      21 ejercicios del plan de Franco). La tabla por serie
                      queda para cuando diferenció. */
@@ -1242,13 +1395,43 @@ export default function ExerciseCard({
                       >
                         <div className="text-xs text-gray-400">{i + 1}</div>
                         <div className="text-center font-semibold text-gray-900">
-                          {logData.actual_reps_arr[i] || '—'}
+                          {inLastMode && !sameValue(logData.actual_reps_arr[i], coachRepsCmp[i]) ? (
+                            <span className="inline-flex flex-col items-center leading-tight">
+                              <span className="text-amber-800">
+                                {logData.actual_reps_arr[i] || '—'}
+                              </span>
+                              <span className="text-[10px] font-normal text-amber-700">
+                                {t('workout.valuesSource.coachValue', {
+                                  value: coachRepsCmp[i] || '—',
+                                })}
+                              </span>
+                            </span>
+                          ) : (
+                            logData.actual_reps_arr[i] || '—'
+                          )}
                         </div>
                         {showWeightInputs && (
                           <div className="text-center font-semibold text-gray-900">
-                            {logData.actual_weights_arr[i]
-                              ? `${logData.actual_weights_arr[i]} kg`
-                              : '—'}
+                            {inLastMode &&
+                            weightSource !== 'last' &&
+                            !sameValue(logData.actual_weights_arr[i], coachWeightsCmp[i]) ? (
+                              <span className="inline-flex flex-col items-center leading-tight">
+                                <span className="text-amber-800">
+                                  {logData.actual_weights_arr[i]
+                                    ? `${logData.actual_weights_arr[i]} kg`
+                                    : '—'}
+                                </span>
+                                <span className="text-[10px] font-normal text-amber-700">
+                                  {t('workout.valuesSource.coachValue', {
+                                    value: coachWeightsCmp[i] ? `${coachWeightsCmp[i]} kg` : '—',
+                                  })}
+                                </span>
+                              </span>
+                            ) : logData.actual_weights_arr[i] ? (
+                              `${logData.actual_weights_arr[i]} kg`
+                            ) : (
+                              '—'
+                            )}
                           </div>
                         )}
                       </div>
@@ -1258,15 +1441,37 @@ export default function ExerciseCard({
                   <p className="text-xs text-gray-500">{t('workout.noPrescriptionToConfirm')}</p>
                 )}
 
-                {/* Procedencia del peso: si no lo puso el coach, hay que decirlo */}
-                {showWeightInputs && weightSource === 'last' && lastLog?.logged_date && (
-                  <p className="text-[11px] text-indigo-600 flex items-center gap-1">
-                    <History size={11} className="flex-shrink-0" />
-                    {tv('workout.weightFromLastTime', {
-                      date: formatShortDate(lastLog.logged_date, i18n.language),
-                    })}
-                  </p>
+                {/* Propuesta B: qué se guarda y, si coincide, desde cuándo */}
+                {inLastMode && (
+                  <p className="text-[11px] text-gray-600">{tv('workout.lastTimeSavesThese')}</p>
                 )}
+                {showSameChip &&
+                  lastDateLabel &&
+                  !(showWeightInputs && weightSource === 'last') && (
+                    <p className="text-[11px] text-gray-600">
+                      {lastValues?.pse
+                        ? tv('workout.sameAsLastHintPse', {
+                            date: formatShortDate(lastValues.date, i18n.language),
+                            pse: lastValues.pse,
+                          })
+                        : tv('workout.sameAsLastHint', {
+                            date: formatShortDate(lastValues.date, i18n.language),
+                          })}
+                    </p>
+                  )}
+
+                {/* Procedencia del peso: si no lo puso el coach, hay que decirlo */}
+                {!inLastMode &&
+                  showWeightInputs &&
+                  weightSource === 'last' &&
+                  lastLog?.logged_date && (
+                    <p className="text-[11px] text-indigo-600 flex items-center gap-1">
+                      <History size={11} className="flex-shrink-0" />
+                      {tv('workout.weightFromLastTime', {
+                        date: formatShortDate(lastLog.logged_date, i18n.language),
+                      })}
+                    </p>
+                  )}
                 {setsForConfirm > 0 && showWeightInputs && !weightsReady && (
                   <p className="text-[11px] text-amber-700">{tv('workout.needWeightToConfirm')}</p>
                 )}
