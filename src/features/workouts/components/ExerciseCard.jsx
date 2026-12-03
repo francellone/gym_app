@@ -43,6 +43,7 @@ import { onLogEditRequest } from '@/features/milestones/editRequest'
 import ExerciseThumb from '@/features/exercises/images/ExerciseThumb'
 import { scrollIntoViewSoon } from '../guidedFlow'
 import { ExerciseHistoryBodyBlock } from './ExerciseHistoryPreview'
+import { useExerciseChat } from '../exerciseChatContext'
 import { exerciseDisplay } from '@/features/exercises/exercise-display'
 import useLocalStorageDraft from '../hooks/useLocalStorageDraft'
 import { buildDraftKey, removeDraft } from '../draftStorage'
@@ -169,6 +170,41 @@ export default function ExerciseCard({
   // La conversación del ejercicio se despliega al tocar el globito (antes
   // aparecía siempre al abrir la tarjeta).
   const [showChat, setShowChat] = useState(false)
+
+  // v89 (2026-12-03): mensajes nuevos del otro lado sobre este ejercicio. Si
+  // hay, la conversación se abre sola; al verse quedan leídos (solo esos),
+  // así no se vuelve a abrir cada vez que se entra.
+  const exerciseChat = useExerciseChat()
+  const unreadKey = (() => {
+    const viewer = exerciseChat?.viewerRole
+    if (!viewer) return ''
+    const readField = viewer === 'coach' ? 'read_at_coach' : 'read_at_student'
+    const notes = exerciseChat?.notesByExercise?.get?.(planEx.exercise_id) || []
+    return notes
+      .filter(
+        (n) =>
+          n &&
+          !n.deleted_at &&
+          !n.source_note_id &&
+          n.author_role !== viewer &&
+          (viewer === 'coach' || n.visibility === 'shared') &&
+          n[readField] == null
+      )
+      .map((n) => n.id)
+      .join(',')
+  })()
+  // Ajuste de estado al cambiar lo no leído (patrón de React para derivar de
+  // props sin efecto): si aparece algo nuevo, se abre. Al marcarse leído la
+  // clave queda vacía y la conversación sigue abierta hasta que se cierre.
+  const [seenUnreadKey, setSeenUnreadKey] = useState('')
+  if (unreadKey !== seenUnreadKey) {
+    setSeenUnreadKey(unreadKey)
+    if (unreadKey) setShowChat(true)
+  }
+  const markRead = exerciseChat?.markRead
+  useEffect(() => {
+    if (showChat && unreadKey && typeof markRead === 'function') markRead(unreadKey.split(','))
+  }, [showChat, unreadKey, markRead])
 
   // setsCount: cantidad sugerida por el coach (para inicialización y display)
   const setsCount = parseInt(suggestedSets || planEx.suggested_sets) || 0

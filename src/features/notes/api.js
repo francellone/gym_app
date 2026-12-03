@@ -473,6 +473,25 @@ export async function markThreadRead(threadId, asRole) {
 }
 
 // ============================================================
+// B.6a — markNotesRead(noteIds, asRole) (v89, 2026-12-03)
+// ------------------------------------------------------------
+// Marca como leídos SOLO esos mensajes (los que se vieron en la tarjeta del
+// ejercicio). La RPC valida que sean del otro lado y del hilo de quien llama.
+// Devuelve: { data: { marked }, error }
+// ============================================================
+export async function markNotesRead(noteIds, asRole) {
+  const ids = (noteIds || []).filter(Boolean)
+  if (ids.length === 0 || !asRole) return { data: { marked: 0 }, error: null }
+  const { data, error } = await supabase.rpc('notes_mark_read', {
+    p_note_ids: ids,
+    p_as_role: asRole,
+  })
+  if (error)
+    return { data: { marked: 0 }, error: normalizeError(error, 'No se pudo marcar como leído.') }
+  return { data: { marked: typeof data === 'number' ? data : 0 }, error: null }
+}
+
+// ============================================================
 // B.6b — updateNote(noteId, { body })
 // ------------------------------------------------------------
 // Actualiza el body de una nota existente. RLS permite:

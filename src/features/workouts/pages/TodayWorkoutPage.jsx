@@ -37,6 +37,7 @@ import {
   getStudentThread,
   createNote,
   replyNote,
+  markNotesRead,
 } from '@/features/notes/api'
 import {
   ExerciseChatContext,
@@ -144,7 +145,7 @@ function fetchExerciseNotes(threadId) {
     supabase
       .from('notes')
       .select(
-        'id, thread_id, author_id, author_role, body, visibility, context_type, context_id, exercise_id, parent_note_id, tags, note_date, created_at, updated_at, deleted_at, source_note_id, plan_id, plan_exercise_id, plan_section'
+        'id, thread_id, author_id, author_role, body, visibility, context_type, context_id, exercise_id, parent_note_id, tags, note_date, created_at, updated_at, deleted_at, source_note_id, plan_id, plan_exercise_id, plan_section, read_at_coach, read_at_student'
       )
       .eq('thread_id', threadId)
       .or('exercise_id.not.is.null,context_type.eq.plan')
@@ -1329,9 +1330,29 @@ export default function TodayWorkoutPage() {
       refetchExerciseNotes,
     ]
   )
+  // v89 (2026-12-03): la conversación del ejercicio se abre sola con mensajes
+  // nuevos del otro lado; al verse, quedan leídos (solo esos, no todo el hilo).
+  // Optimista: si la RPC falla no se revierte, para no reabrirla en loop.
+  const markExerciseNotesRead = useCallback(
+    async (noteIds) => {
+      const ids = new Set(noteIds || [])
+      if (ids.size === 0 || !noteAuthorRole) return
+      const field = noteAuthorRole === 'coach' ? 'read_at_coach' : 'read_at_student'
+      const now = new Date().toISOString()
+      setExerciseNotes((prev) => prev.map((n) => (ids.has(n.id) ? { ...n, [field]: now } : n)))
+      const res = await markNotesRead([...ids], noteAuthorRole)
+      if (res?.error) console.warn('[markExerciseNotesRead]', res.error)
+    },
+    [noteAuthorRole]
+  )
   const exerciseChat = useMemo(
-    () => ({ notesByExercise, viewerRole: noteAuthorRole, send: sendExerciseMessage }),
-    [notesByExercise, noteAuthorRole, sendExerciseMessage]
+    () => ({
+      notesByExercise,
+      viewerRole: noteAuthorRole,
+      send: sendExerciseMessage,
+      markRead: markExerciseNotesRead,
+    }),
+    [notesByExercise, noteAuthorRole, sendExerciseMessage, markExerciseNotesRead]
   )
 
   // Si el día activo ya no existe (cambió el plan), ir al primero disponible.
