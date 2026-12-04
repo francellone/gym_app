@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CompletionMessageField from '../components/CompletionMessageField'
-import { OptionalDaysField, OptionalDayMessageField } from '../components/OptionalDaysField'
+import { DaysPerWeekFields, OptionalDayMessageField } from '../components/OptionalDaysField'
 import { buildOptionalDays, normalizeOptionalDays, optionalCountOf } from '../optionalDays'
 import { isAutoOptionalDayMessage } from '../optionalDayText'
 import { normalizeCompletionMessage } from '../completionMessage'
@@ -913,21 +913,11 @@ function EditPlanPageInner({ selfMode = false }) {
                   onChange={(e) => setPlan((p) => ({ ...p, goal: e.target.value }))}
                 />
               </div>
-              <div>
-                <label className="label">{t('coach.plans.form.daysPerWeek')}</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="7"
-                  className="input"
-                  value={plan.sessions_per_week}
-                  onChange={(e) => setPlan((p) => ({ ...p, sessions_per_week: e.target.value }))}
-                />
-              </div>
-              <OptionalDaysField
+              <DaysPerWeekFields
                 sessionsPerWeek={plan.sessions_per_week}
-                value={plan.optional_count}
-                onChange={(n) => setPlan((p) => ({ ...p, optional_count: n }))}
+                onSessionsChange={(v) => setPlan((p) => ({ ...p, sessions_per_week: v }))}
+                optionalCount={plan.optional_count}
+                onOptionalChange={(n) => setPlan((p) => ({ ...p, optional_count: n }))}
               />
               <div hidden={selfMode}>
                 <label className="label">{t('coach.plans.form.durationWeeks')}</label>
