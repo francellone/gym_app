@@ -41,7 +41,9 @@
       "daysPerWeek": "Days per week",
       "activation": "Activation",
       "activationSub": "of the days trained",
-      "workSeries": "Working sets"
+      "workSeries": "Working sets",
+      "extraDays_one": "⭐ {{count}} optional extra day (not counted in adherence)",
+      "extraDays_other": "⭐ {{count}} optional extra days (not counted in adherence)"
     },
     "attendance": {
       "title": "Weekly consistency",

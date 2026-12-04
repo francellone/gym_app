@@ -1,3 +1,4 @@
+import { isOptionalLog } from '@/features/plans/optionalDays'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -131,9 +132,11 @@ export default function StudentPanel({
               .lte('logged_date', periodEnd),
             supabase
               .from('workout_logs')
-              .select('logged_date, plans!inner(plan_type)')
+              .select(
+                'logged_date, plan:plans!inner(plan_type, optional_days), plan_exercise:plan_exercises!plan_exercise_id(section)'
+              )
               .eq('student_id', studentId)
-              .eq('plans.plan_type', 'training')
+              .eq('plan.plan_type', 'training')
               .gte('logged_date', periodStart)
               .lte('logged_date', periodEnd)
               .neq('status', 'skipped'), // v54: una omisión declarada no es un día entrenado
@@ -144,8 +147,13 @@ export default function StudentPanel({
         setPlanBlocks(blocksRes.data || [])
         setLogs(logsRes.data || [])
         setBlockLogs(blockLogsRes.data || [])
+        // v90: un día opcional no cuenta como día entrenado del plan
         const dates = Array.from(
-          new Set((allLogsRes.data || []).map((r) => String(r.logged_date).slice(0, 10)))
+          new Set(
+            (allLogsRes.data || [])
+              .filter((r) => !isOptionalLog(r))
+              .map((r) => String(r.logged_date).slice(0, 10))
+          )
         )
         setAllTrainingDates(dates)
         setSessionsPerWeek(Number(planRes.data?.sessions_per_week) || null)

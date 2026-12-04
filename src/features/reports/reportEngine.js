@@ -28,6 +28,7 @@
 //   9. Un módulo existe solo si tiene datos en el período (flags en
 //      `modules`) — el informe es modular, sin gráficos vacíos.
 // ============================================================
+import { isOptionalLog } from '@/features/plans/optionalDays'
 import { parseISO, differenceInCalendarDays, addDays, startOfWeek, format } from 'date-fns'
 import { readLogReps, maxWeightOfLog } from '@/features/plans/helpers'
 import { computeProgression, repsMaxOfLog } from '@/features/progress/progression'
@@ -339,14 +340,24 @@ export function buildReport({
   const prevBlockLogs = sliceByPeriod(trainingBlockLogs, prev.from, prev.to)
 
   // --- Asistencia: días distintos con CUALQUIER registro (logs o bloques) ---
+  // v90: los registros de días OPCIONALES no cuentan como día entrenado del
+  // plan (no inflan el cumplimiento); las fechas con solo opcionales se
+  // informan aparte como días extra.
   const daysOf = (ls, bs) => {
     const s = new Set()
-    for (const l of ls) if (l.logged_date) s.add(l.logged_date)
-    for (const b of bs) if (b.logged_date) s.add(b.logged_date)
+    for (const l of ls) if (l.logged_date && !isOptionalLog(l)) s.add(l.logged_date)
+    for (const b of bs) if (b.logged_date && !isOptionalLog(b)) s.add(b.logged_date)
     return s
   }
   const periodDays = daysOf(periodLogs, periodBlockLogs)
   const prevDays = daysOf(prevLogs, prevBlockLogs)
+  const extraDaysSet = new Set()
+  const extraWeekSet = new Set()
+  for (const l of [...periodLogs, ...periodBlockLogs]) {
+    if (!l.logged_date || !isOptionalLog(l)) continue
+    extraWeekSet.add(weekKey(l.logged_date))
+    if (!periodDays.has(l.logged_date)) extraDaysSet.add(l.logged_date)
+  }
   const totalDays = differenceInCalendarDays(parseISO(to), parseISO(from)) + 1
   const weeksInPeriod = totalDays / 7
 
@@ -364,8 +375,9 @@ export function buildReport({
   // sesión (memoria: andrea-solo-activacion-verde).
   const mainWorkDays = new Set()
   for (const l of periodLogs)
-    if (!isActivationLog(l) && l.logged_date) mainWorkDays.add(l.logged_date)
-  for (const b of periodBlockLogs) if (b.logged_date) mainWorkDays.add(b.logged_date)
+    if (!isActivationLog(l) && !isOptionalLog(l) && l.logged_date) mainWorkDays.add(l.logged_date)
+  for (const b of periodBlockLogs)
+    if (b.logged_date && !isOptionalLog(b)) mainWorkDays.add(b.logged_date)
   const fullDays = [...periodDays].filter((d) => mainWorkDays.has(d)).length
   const partialDays = periodDays.size - fullDays
   const fullByWeek = new Map()
@@ -515,6 +527,11 @@ export function buildReport({
       sessionsPerWeek: round1(periodDays.size / weeksInPeriod),
       fullDays,
       partialDays,
+      // v90: fechas con solo días opcionales (no cuentan en daysTrained)
+      extraDays: extraDaysSet.size,
+      // semanas con algún día opcional hecho, sobre las semanas del período
+      extraWeeks: extraWeekSet.size,
+      weeksCount: Math.max(1, Math.ceil(totalDays / 7)),
       bestStreak,
       expectedDays,
       compliancePct,

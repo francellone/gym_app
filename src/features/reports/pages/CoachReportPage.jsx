@@ -412,6 +412,13 @@ export default function CoachReportPage() {
                   })}
                 </p>
               )}
+              {report.attendance.extraDays > 0 && (
+                <p className="text-xs text-primary-700 mt-0.5">
+                  {t('coach.reports.coach.stats.extraDays', {
+                    count: report.attendance.extraDays,
+                  })}
+                </p>
+              )}
             </StatCard>
             {hasExpected ? (
               <StatCard

@@ -1161,7 +1161,8 @@
         "blocksCircuit": "Completaste <b>{{count}} circuitos</b> ({{minutes}} min en total).",
         "blocksCircuitNoMin": "Completaste <b>{{count}} circuitos</b>.",
         "effort": "Esfuerzo percibido promedio: <b>{{avg}}/10</b>.",
-        "stalled": "{{name}}: te mantuviste en <b>{{value}} {{unit}}</b>."
+        "stalled": "{{name}}: te mantuviste en <b>{{value}} {{unit}}</b>.",
+        "extraDays": "Sumaste días extra opcionales en <b>{{withExtra}} de {{weeks}} semanas</b>."
       }
     }
   },

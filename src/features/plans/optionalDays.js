@@ -110,3 +110,15 @@ export function buildOptionalDays(
   }
   return out
 }
+
+// ── Registros ───────────────────────────────────────────────────────────
+// ¿Este registro es de un día opcional? Lee la sección del embed del plan
+// (plan_exercise / plan_block) o la del propio registro, y optional_days
+// del embed `plan`. Sin esos datos → false (cuenta como siempre).
+export function isOptionalLog(log) {
+  if (!log) return false
+  const section = log.plan_exercise?.section ?? log.plan_block?.section ?? log.section ?? null
+  if (!section) return false
+  const map = log.plan?.optional_days ?? log.optional_days ?? null
+  return optionalDayIds(normalizeOptionalDays(map)).includes(section)
+}

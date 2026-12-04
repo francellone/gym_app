@@ -41,7 +41,9 @@
       "daysPerWeek": "Días por semana",
       "activation": "Activación",
       "activationSub": "de los días que entrenó",
-      "workSeries": "Series de trabajo"
+      "workSeries": "Series de trabajo",
+      "extraDays_one": "⭐ {{count}} día extra opcional (no cuenta en el cumplimiento)",
+      "extraDays_other": "⭐ {{count}} días extra opcionales (no cuentan en el cumplimiento)"
     },
     "attendance": {
       "title": "Constancia semanal",

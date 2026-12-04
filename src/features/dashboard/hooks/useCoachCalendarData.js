@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { getScheduleMode } from '@/features/plans/assignmentHelpers'
 import { computeDateCompleteness } from '@/features/students/dayTalliesLogic'
 import { fetchAllRows } from '@/lib/fetchAllRows'
+import { optionalDayIds } from '@/features/plans/optionalDays'
 import i18n from '@/i18n'
 import { ACTIVITY_TYPES } from '@/features/activities/api'
 import {
@@ -172,6 +173,9 @@ export default function useCoachCalendarData(monthAnchor, selectedStudentIds, op
   const [completedByStudent, setCompletedByStudent] = useState({}) // { studentId: Map<plan_id, Set<YMD>> }
   // Días CON sesión pero SIN el entrenamiento completo (ver computeDateCompleteness).
   const [partialByStudent, setPartialByStudent] = useState({}) // { studentId: Map<plan_id, Set<YMD>> }
+  // v90: fechas en que la persona hizo SOLO días opcionales. No cuentan como
+  // sesión del plan: se muestran como "Día extra". { studentId: Set<YMD> }
+  const [extraOnlyByStudent, setExtraOnlyByStudent] = useState({})
   const [refreshTick, setRefreshTick] = useState(0)
 
   // Evitamos pisarnos con respuestas viejas si el coach navega rápido.
@@ -286,7 +290,7 @@ export default function useCoachCalendarData(monthAnchor, selectedStudentIds, op
         const [assignRes, sessionRows, logRows, blockLogRows] = await Promise.all([
           supabase
             .from('plan_assignments')
-            .select('plan_id, student_id, plan_type, plan:plans!plan_id(plan_type)')
+            .select('plan_id, student_id, plan_type, plan:plans!plan_id(plan_type, optional_days)')
             .in('student_id', sel)
             .or(assignmentWindowFilter(windowStartYMD, windowEndYMD)),
           fetchAllRows((from, to) =>
@@ -341,11 +345,47 @@ export default function useCoachCalendarData(monthAnchor, selectedStudentIds, op
             : [[], []]
         if (cancelled || personReqRef.current !== myReqId) return
 
+        // v90: secciones opcionales por plan → ítems (ejercicio / bloque)
+        // que pertenecen a un día opcional.
+        const optionalByPlan = new Map()
+        for (const a of assignRes.data || []) {
+          const ids = optionalDayIds(a.plan?.optional_days)
+          if (ids.length > 0) optionalByPlan.set(a.plan_id, new Set(ids))
+        }
+        const optionalItem = new Set()
+        for (const pe of peRows) {
+          if (optionalByPlan.get(pe.plan_id)?.has(pe.section)) optionalItem.add(pe.id)
+        }
+        for (const pb of pbRows) {
+          if (optionalByPlan.get(pb.plan_id)?.has(pb.section)) optionalItem.add(pb.id)
+        }
+        // Por (persona, plan, fecha): ¿hubo algún registro de un día obligatorio?
+        const mandatoryKey = new Set()
+        const anyKey = new Set()
+        const keyOf = (r) => `${r.student_id}|${r.plan_id}|${String(r.logged_date).slice(0, 10)}`
+        for (const l of logRows) {
+          anyKey.add(keyOf(l))
+          if (!optionalItem.has(l.plan_exercise_id)) mandatoryKey.add(keyOf(l))
+        }
+        for (const b of blockLogRows) {
+          anyKey.add(keyOf(b))
+          if (!optionalItem.has(b.plan_block_id)) mandatoryKey.add(keyOf(b))
+        }
+        const extraOnlyMap = {}
+
         // completedMap[sid] = Map<plan_id, Set<YMD>>
         const completedMap = {}
         for (const row of sessionRows) {
           if (!isTrainingPlan.has(row.plan_id)) continue
           const sid = row.student_id
+          if (optionalByPlan.has(row.plan_id)) {
+            const k = keyOf(row)
+            if (anyKey.has(k) && !mandatoryKey.has(k)) {
+              if (!extraOnlyMap[sid]) extraOnlyMap[sid] = new Set()
+              extraOnlyMap[sid].add(String(row.logged_date).slice(0, 10))
+              continue
+            }
+          }
           if (!completedMap[sid]) completedMap[sid] = new Map()
           if (!completedMap[sid].has(row.plan_id)) completedMap[sid].set(row.plan_id, new Set())
           completedMap[sid].get(row.plan_id).add(String(row.logged_date).slice(0, 10))
@@ -376,6 +416,7 @@ export default function useCoachCalendarData(monthAnchor, selectedStudentIds, op
 
         setCompletedByStudent(completedMap)
         setPartialByStudent(partialMap)
+        setExtraOnlyByStudent(extraOnlyMap)
       } catch (err) {
         console.error('[useCoachCalendarData] fetch persona', err)
       } finally {
@@ -455,18 +496,34 @@ export default function useCoachCalendarData(monthAnchor, selectedStudentIds, op
         windowEnd: window.end,
       })
 
+      // v90: las fechas de solo días opcionales no entran en el cupo (se
+      // sacaron antes de buildStudentCalendarDays) y vuelven acá como
+      // "Día extra". Si cayó en un día previsto de un plan fijo, ese día
+      // sigue sin cumplir: el opcional no reemplaza.
+      const extraOnly = extraOnlyByStudent[sid] || new Set()
+      const completed = new Set(days.completed)
+      for (const d of extraOnly) if (!days.expected.has(d)) completed.add(d)
+
       out.set(sid, {
         assignment: a,
         scheduleMode: getScheduleMode(a),
         expected: days.expected,
-        completed: days.completed,
+        completed,
         partial: days.partial,
-        flexibleOverflow: days.flexibleOverflow,
+        // v90: los días de solo opcionales se suman a "Día extra"
+        flexibleOverflow: new Set([...days.flexibleOverflow, ...extraOnly]),
         modeByDate: days.modeByDate,
       })
     }
     return out
-  }, [assignments, completedByStudent, partialByStudent, selectedStudentIds, window])
+  }, [
+    assignments,
+    completedByStudent,
+    partialByStudent,
+    extraOnlyByStudent,
+    selectedStudentIds,
+    window,
+  ])
 
   const selectedStudents = useMemo(() => {
     const sel = new Set(selectedStudentIds || [])

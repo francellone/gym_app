@@ -31,7 +31,7 @@ export async function fetchReportData(supabase, studentId) {
           actual_reps_jsonb, actual_weights_jsonb, actual_weights,
           weight_mode, unilateral, reps_unit, perceived_difficulty,
           completed, status, skip_reason, skip_note, entry_mode,
-          plan:plans!plan_id(plan_type),
+          plan:plans!plan_id(plan_type, optional_days),
           plan_exercise:plan_exercises!plan_exercise_id(
             section,
             exercise:exercises!exercise_id(id, name)
@@ -50,8 +50,8 @@ export async function fetchReportData(supabase, studentId) {
             `
           id, logged_date, actual_minutes, actual_rounds, perceived_difficulty,
           completed, status, skip_reason, skip_note, entry_mode,
-          plan:plans!plan_id(plan_type),
-          plan_block:plan_blocks!plan_block_id(block_type, title)
+          plan:plans!plan_id(plan_type, optional_days),
+          plan_block:plan_blocks!plan_block_id(block_type, title, section)
         `
           )
           .eq('student_id', studentId)

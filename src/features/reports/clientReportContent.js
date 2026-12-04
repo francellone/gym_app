@@ -52,6 +52,17 @@ export function buildClientContent(report, { includeStalled = false } = {}) {
       chart: { type: 'attendance' },
       optional: false,
     })
+    // v90: días extra opcionales, en relación con las semanas del período
+    if (a.extraWeeks > 0) {
+      points.push({
+        id: 'extraDays',
+        emoji: '⭐',
+        key: 'extraDays',
+        params: { withExtra: a.extraWeeks, weeks: a.weeksCount },
+        chart: null,
+        optional: false,
+      })
+    }
     if (a.bestStreak >= MIN_STREAK_TO_SHOW) {
       points.push({
         id: 'streak',

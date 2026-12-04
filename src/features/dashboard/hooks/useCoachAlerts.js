@@ -1,3 +1,4 @@
+import { isOptionalLog } from '@/features/plans/optionalDays'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchAllRows } from '@/lib/fetchAllRows'
@@ -96,7 +97,9 @@ export default function useCoachAlerts() {
                 .select(
                   `id, student_id, logged_date, perceived_difficulty, actual_weight, plan_exercise_id,
                  status, skip_reason,
+                 plan:plans!plan_id(optional_days),
                  plan_exercise:plan_exercises!plan_exercise_id(
+                   section,
                    suggested_pse,
                    exercise:exercises!exercise_id(id, name)
                  )`
@@ -248,6 +251,8 @@ export default function useCoachAlerts() {
     // fechas distintas entrenadas por alumno (dentro de los logs traídos)
     const datesByStudent = new Map()
     for (const l of logs) {
+      // v90: un día opcional no cuenta como sesión de la semana
+      if (isOptionalLog(l)) continue
       const ymd = String(l.logged_date).slice(0, 10)
       if (!datesByStudent.has(l.student_id)) datesByStudent.set(l.student_id, new Set())
       datesByStudent.get(l.student_id).add(ymd)
