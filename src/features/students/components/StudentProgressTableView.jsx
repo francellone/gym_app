@@ -21,6 +21,7 @@ import {
 } from '@/features/notes/components/NoteThreadPreview'
 import { format, parseISO } from 'date-fns'
 import { SKIP_REASON_LABEL, SKIP_REASON_SHORT } from '@/features/workouts/completionRules'
+import { optionalCountOf } from '@/features/plans/optionalDays'
 import {
   parseReps,
   displayReps,
@@ -359,7 +360,7 @@ export default function StudentProgressTableView({
         // borró igual tiene registros que hay que mostrar.
         const { data: planRows, error: planErr } = await supabase
           .from('plans')
-          .select('id, title, sessions_per_week, has_activation')
+          .select('id, title, sessions_per_week, has_activation, optional_days')
           .in('id', planIds)
         if (planErr) throw planErr
         if (cancelled) return
@@ -927,7 +928,11 @@ export default function StudentProgressTableView({
     if (!groupBySection || effectiveRowMode === 'exercise') return null
     const groups = []
     for (const plan of orderedPlans) {
-      const sections = getDynamicSections(plan.sessions_per_week, plan.has_activation)
+      const sections = getDynamicSections(
+        plan.sessions_per_week,
+        plan.has_activation,
+        optionalCountOf(plan)
+      )
       const win = windowByPlan.get(plan.id)
       for (const s of sections) {
         const rowsInSection = sortRowsInSection(
@@ -940,7 +945,8 @@ export default function StudentProgressTableView({
           planActive: plan.active,
           planFrom: win?.from || null,
           planTo: win?.to || null,
-          sectionLabel: t(`workout.sections.${s.id}`, { defaultValue: s.label }),
+          sectionLabel:
+            (s.optional ? '⭐ ' : '') + t(`workout.sections.${s.id}`, { defaultValue: s.label }),
           rows: rowsInSection,
         })
       }

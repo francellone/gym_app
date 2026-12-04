@@ -34,6 +34,9 @@ export function eventTitle(t, event, { viewerRole, name, exerciseName, lng }) {
         ? t(you ? 'chat.event.dayYou' : 'chat.event.day', { ...ctx, day: letter })
         : t(you ? 'chat.event.dayYouPlain' : 'chat.event.dayPlain', ctx)
     }
+    case 'extra_day':
+      // v90: día opcional completado
+      return t(you ? 'chat.event.extraYou' : 'chat.event.extra', ctx)
     case 'week_complete':
       return t(you ? 'chat.event.weekYou' : 'chat.event.week', ctx)
     case 'plan_complete':

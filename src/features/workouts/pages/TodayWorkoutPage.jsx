@@ -50,6 +50,7 @@ import { saveActiveDay, resolveActiveDay } from '../activeDayStorage'
 import { notesForPlan, dayNotesFor } from '../planNotes'
 import { readScroll, writeScroll } from '../workoutViewState'
 import { computeWeekAdherence } from '@/features/plans/assignmentHelpers'
+import { optionalDayIds, optionalDayMessage } from '@/features/plans/optionalDays'
 import {
   computeSessionProgress,
   computeDayDoneMap,
@@ -129,7 +130,13 @@ function provisionalDayFromSeed(seed, todayStr) {
     const days = DAY_SECTION_IDS.filter((id) => withContent.has(id))
     const exSection = {}
     for (const ex of seed.planExercises) exSection[ex.id] = ex.section
-    return suggestNextDay(days, seed.dayHints, exSection, todayStr)
+    return suggestNextDay(
+      days,
+      seed.dayHints,
+      exSection,
+      todayStr,
+      optionalDayIds(seed.assignment?.plan)
+    )
   } catch {
     return null
   }
@@ -711,7 +718,13 @@ export default function TodayWorkoutPage() {
         })
         const suggested =
           restoredDay ||
-          suggestNextDay(activeDaysLocal, recentLogsRes.data || [], exSection, todayStr)
+          suggestNextDay(
+            activeDaysLocal,
+            recentLogsRes.data || [],
+            exSection,
+            todayStr,
+            optionalDayIds(assignData.plan)
+          )
         if (suggested) {
           setActiveDay(suggested)
           dayInitializedRef.current = true
@@ -1195,6 +1208,9 @@ export default function TodayWorkoutPage() {
     return bySection
   }, [planExercises, planBlocks])
 
+  // v90: días opcionales del plan (⭐, no cuentan para la semana)
+  const optionalIds = useMemo(() => optionalDayIds(assignment?.plan), [assignment])
+
   // Días que tienen contenido (incluye activación como sección aparte)
   const activeDays = useMemo(
     () => DAY_SECTION_IDS.filter((id) => (blocksBySection[id] || []).length > 0),
@@ -1532,6 +1548,7 @@ export default function TodayWorkoutPage() {
     if (!assignment) return false
     const dates = closedSessionDates({
       activeDays,
+      optionalDays: assignment.plan?.optional_days,
       blocksBySection,
       logs: [...(recentLogs || []), ...Object.values(logs || {})],
       blockLogs: [...(recentBlockLogs || []), ...Object.values(blockLogs || {})],
@@ -1884,6 +1901,7 @@ export default function TodayWorkoutPage() {
                 const tally = dayTallies[id]
                 const tallyDisplay = formatTallyForDisplay(tally)
                 const hasParcial = tally && tally.parcial > 0
+                const isOptional = optionalIds.includes(id)
                 return (
                   <button
                     key={id}
@@ -1892,9 +1910,11 @@ export default function TodayWorkoutPage() {
                       activeDay === id
                         ? 'bg-durazno-50 border-durazno-200 text-primary-700 font-bold'
                         : 'bg-white border-linea text-texto2 font-medium'
-                    }`}
+                    } ${isOptional ? 'border-dashed border-2 border-primary-300' : ''}`}
+                    title={isOptional ? t('workout.optionalDay.tabTitle') : undefined}
                   >
                     <span className="flex items-center gap-1.5">
+                      {isOptional && <span aria-hidden="true">⭐</span>}
                       {dayShortLabel(id)}
                       {dotState !== 'none' && (
                         <span
@@ -1941,6 +1961,20 @@ export default function TodayWorkoutPage() {
             aria-busy={planStale || undefined}
             {...(planStale ? { inert: '' } : {})}
           >
+            {/* v90 — día opcional: invitación de la coach y la aclaración de
+                que no es obligatorio. Suma, nunca resta. */}
+            {activeDay && optionalIds.includes(activeDay) && (
+              <div className="rounded-2xl border-2 border-dashed border-primary-300 bg-durazno-50 p-4">
+                <p className="font-semibold text-gray-900">
+                  <span aria-hidden="true">⭐ </span>
+                  {t('workout.optionalDay.title')}
+                </p>
+                <p className="mt-1 text-sm text-gray-800">
+                  {optionalDayMessage(assignment?.plan, activeDay) || t('optionalDay.autoMessage')}
+                </p>
+                <p className="mt-1 text-xs text-texto2">{t('workout.optionalDay.note')}</p>
+              </div>
+            )}
             {/* Día completo sin PSE cargado — segunda puerta al modal.
               El automático se dispara UNA sola vez por día (pseTriggeredRef):
               si el alumno lo cierra sin querer, este chip es la vuelta.

@@ -580,19 +580,25 @@ export const SECTION_LABELS = {
 
 /**
  * Genera las secciones activas según la configuración del plan.
+ * v90: `optionalCount` suma días OPCIONALES después de los obligatorios
+ * (con 2 por semana y 1 opcional: A y B + C opcional). Ver optionalDays.js.
  * @param {number|string} sessionsPerWeek - Días por semana (1–7)
  * @param {boolean} hasActivation - Si incluye bloque de Activación
- * @returns {Array<{id: string, label: string}>}
+ * @param {number} [optionalCount=0] - Días opcionales
+ * @returns {Array<{id: string, label: string, optional?: boolean}>}
  */
-export function getDynamicSections(sessionsPerWeek, hasActivation) {
+export function getDynamicSections(sessionsPerWeek, hasActivation, optionalCount = 0) {
   const n = Math.max(1, Math.min(7, parseInt(sessionsPerWeek) || 1))
+  const extra = Math.max(0, Math.min(7 - n, parseInt(optionalCount) || 0))
   const sections = []
   if (hasActivation) {
     sections.push({ id: 'activation', label: 'Activación' })
   }
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n + extra; i++) {
     const id = DAY_SECTION_IDS[i]
-    sections.push({ id, label: SECTION_LABELS[id] })
+    sections.push(
+      i < n ? { id, label: SECTION_LABELS[id] } : { id, label: SECTION_LABELS[id], optional: true }
+    )
   }
   return sections
 }
@@ -1100,8 +1106,20 @@ export function uiBlockToDB(block, planId, index) {
  * @param {string} today             Fecha de hoy en formato 'yyyy-MM-dd'.
  * @returns {string|null}            ID del día sugerido (ej: 'day_b') o null si no hay días activos.
  */
-export function suggestNextDay(activeDays, logs, exSection, today) {
+// v90: `optionalIds` (días opcionales). Un opcional solo se sugiere si HOY
+// ya se está cargando; el ciclo "siguiente día" recorre los obligatorios y
+// los registros de opcionales no lo mueven.
+export function suggestNextDay(activeDays, logs, exSection, today, optionalIds = []) {
   if (!activeDays || activeDays.length === 0) return null
+  const opt = new Set(optionalIds || [])
+  const mandatory = activeDays.filter((id) => !opt.has(id))
+  if (mandatory.length > 0 && mandatory.length < activeDays.length) {
+    const todayLogs = (logs || []).filter((l) => l.logged_date === today)
+    const todayDay = suggestNextDay(activeDays, todayLogs, exSection, today)
+    if (todayLogs.length > 0 && todayDay && opt.has(todayDay)) return todayDay
+    const mandatoryLogs = (logs || []).filter((l) => !opt.has(exSection?.[l.plan_exercise_id]))
+    return suggestNextDay(mandatory, mandatoryLogs, exSection, today)
+  }
   if (!logs || logs.length === 0) return activeDays[0]
 
   // Fechas con logs, ordenadas de más reciente a más vieja.

@@ -34,6 +34,7 @@ import {
   INTENSITY_LEVELS,
   groupExercisesIntoBlocks,
 } from '../helpers'
+import { optionalCountOf } from '../optionalDays'
 import { format } from 'date-fns'
 import { dateLocale } from '@/i18n/dateLocale'
 import DeletePlanModal from '../components/DeletePlanModal'
@@ -844,7 +845,9 @@ export default function PlanDetailPage() {
   }
 
   // Secciones activas
-  const activeSections = plan ? getDynamicSections(plan.sessions_per_week, plan.has_activation) : []
+  const activeSections = plan
+    ? getDynamicSections(plan.sessions_per_week, plan.has_activation, optionalCountOf(plan))
+    : []
 
   // Inicializar pestaña activa al cargar
   useEffect(() => {
@@ -1183,6 +1186,7 @@ export default function PlanDetailPage() {
                     className="plan-tab-dot"
                     style={{ background: isActive ? color : 'rgb(var(--c-gray-300))' }}
                   />
+                  {s.optional && <span aria-hidden="true">⭐</span>}
                   {t(`workout.sections.${s.id}`, { defaultValue: s.label })}
                   <span
                     className={`plan-tab-count ${isActive ? 'plan-tab-count--active' : ''}`}

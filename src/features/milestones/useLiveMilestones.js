@@ -97,6 +97,7 @@ export function useLiveMilestones({
             assignment: a,
             blocksBySection: bbs,
             activity,
+            optionalDays: a.plan?.optional_days,
             today: new Date(),
           })
           for (const r of revs) await revokeMilestone(supabase, sid, r)
@@ -137,6 +138,7 @@ export function useLiveMilestones({
           assignment: a,
           blocksBySection: bbs,
           activity,
+          optionalDays: a.plan?.optional_days,
           today: new Date(),
         })
         const awarded = []

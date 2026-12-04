@@ -21,7 +21,10 @@ function useConfetti(item) {
     if (!item?.confetti) return undefined
     let stop = () => {}
     const id = setTimeout(() => {
-      stop = fireConfetti(item.confetti, { originY: item.level === 'toast' ? 0.8 : 0.55 })
+      stop = fireConfetti(item.confetti, {
+        originY: item.level === 'toast' ? 0.8 : 0.55,
+        shape: item.confettiShape,
+      })
     }, 150)
     return () => {
       clearTimeout(id)
@@ -251,10 +254,20 @@ function WeekSheet({ item, onDismiss }) {
         onClick={(e) => e.stopPropagation()}
       >
         {range && <p className="eyebrow">{range}</p>}
-        <h2 id="celebration-title" className="mt-1 text-2xl font-bold text-gray-900">
+        {item.icon && (
+          <p className="text-center text-5xl leading-none" aria-hidden="true">
+            {item.icon}
+          </p>
+        )}
+        <h2
+          id="celebration-title"
+          className={`mt-1 text-2xl font-bold text-gray-900 ${item.icon ? 'text-center' : ''}`}
+        >
           {t(item.titleKey, item.titleVars)}
         </h2>
-        <p className="mt-1 text-gray-600">{t(item.bodyKey, item.bodyVars)}</p>
+        <p className={`mt-1 text-gray-600 ${item.icon ? 'text-center' : ''}`}>
+          {t(item.bodyKey, item.bodyVars)}
+        </p>
         {item.stats?.length > 0 && (
           <div className="mt-4">
             <Stats stats={item.stats} />

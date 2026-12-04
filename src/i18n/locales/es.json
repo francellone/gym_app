@@ -165,7 +165,13 @@
     "allLogs": "Todos los logs",
     "weekStreak_one": "Racha de {{count}} semana",
     "weekStreak_other": "Racha de {{count}} semanas",
-    "freezeSaved": "Comodín guardado"
+    "freezeSaved": "Comodín guardado",
+    "extraDoneThisWeek": "Día extra hecho",
+    "extraInvite": {
+      "title": "Día extra · Día {{letter}}",
+      "badge": "Opcional",
+      "cta": "Ver el día extra"
+    }
   },
   "tallies": {
     "dayA": "Día A",
@@ -635,7 +641,12 @@
     "sameAsLastHint": "Es lo mismo que hiciste el {{date}}.",
     "sameAsLastHintCoach": "Es lo mismo que hizo el {{date}}.",
     "sameAsLastHintPse": "Es lo mismo que hiciste el {{date}}, con PSE {{pse}}.",
-    "sameAsLastHintPseCoach": "Es lo mismo que hizo el {{date}}, con PSE {{pse}}."
+    "sameAsLastHintPseCoach": "Es lo mismo que hizo el {{date}}, con PSE {{pse}}.",
+    "optionalDay": {
+      "title": "Día opcional",
+      "tabTitle": "Día opcional: suma, no es obligatorio",
+      "note": "Es un plus. Si lo hacés suma; si no, tu semana no cambia. Lo que registres queda guardado aunque no lo termines."
+    }
   },
   "progress": {
     "title": "Mi progreso",
@@ -1346,6 +1357,11 @@
       "body_one": "La semana pasada quedó incompleta, pero tu racha sigue en {{count}} semana. Con 4 semanas completas ganás otro.",
       "body_other": "La semana pasada quedó incompleta, pero tu racha sigue en {{count}} semanas. Con 4 semanas completas ganás otro.",
       "earned": "Ganaste un comodín: si una semana no llegás, la racha sigue."
+    },
+    "extra": {
+      "title": "Sumaste un día extra",
+      "body": "Hiciste un día opcional. Es un plus: suma y no cambia tu semana.",
+      "bodyFromCoach": "Tu coach registró tu día extra."
     }
   },
   "auth": {
@@ -1639,7 +1655,9 @@
       "wellbeing": "{{name}} contó cómo llega",
       "checkinPrompt": "¡Semana lista! Contale a tu coach cómo te fue en tu check-in.",
       "checkinPromptCoach": "Le llega el check-in semanal.",
-      "checkinGo": "Ir a mi check-in"
+      "checkinGo": "Ir a mi check-in",
+      "extra": "{{name}} completó su día extra",
+      "extraYou": "Completaste un día extra"
     },
     "weekQuestion": {
       "v0": "¡Otra semana completa! ¿Cómo te sentiste con las cargas y los ejercicios?",
@@ -1738,5 +1756,8 @@
       "off": "Apagado para esta persona",
       "error": "No se pudo cambiar. Probá de nuevo."
     }
+  },
+  "optionalDay": {
+    "autoMessage": "Estimulá otro día de entrenamiento opcional. Si tenés ganas y energía, sumalo."
   }
 }

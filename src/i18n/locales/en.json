@@ -165,7 +165,13 @@
     "allLogs": "All logs",
     "weekStreak_one": "{{count}}-week streak",
     "weekStreak_other": "{{count}}-week streak",
-    "freezeSaved": "Streak saver ready"
+    "freezeSaved": "Streak saver ready",
+    "extraDoneThisWeek": "Extra day done",
+    "extraInvite": {
+      "title": "Extra day · Day {{letter}}",
+      "badge": "Optional",
+      "cta": "See the extra day"
+    }
   },
   "tallies": {
     "dayA": "Day A",
@@ -635,7 +641,12 @@
     "sameAsLastHint": "Same as what you did on {{date}}.",
     "sameAsLastHintCoach": "Same as what they did on {{date}}.",
     "sameAsLastHintPse": "Same as what you did on {{date}}, at RPE {{pse}}.",
-    "sameAsLastHintPseCoach": "Same as what they did on {{date}}, at RPE {{pse}}."
+    "sameAsLastHintPseCoach": "Same as what they did on {{date}}, at RPE {{pse}}.",
+    "optionalDay": {
+      "title": "Optional day",
+      "tabTitle": "Optional day: a bonus, not required",
+      "note": "It's a bonus. If you do it, it adds up; if you don't, your week stays the same. Whatever you log is saved even if you don't finish."
+    }
   },
   "progress": {
     "title": "My progress",
@@ -1346,6 +1357,11 @@
       "body_one": "Last week wasn't complete, but your streak is still at {{count}} week. Complete 4 weeks to earn another one.",
       "body_other": "Last week wasn't complete, but your streak is still at {{count}} weeks. Complete 4 weeks to earn another one.",
       "earned": "You earned a streak saver: if you miss a week, your streak keeps going."
+    },
+    "extra": {
+      "title": "You added an extra day",
+      "body": "You did an optional day. It's a bonus: it adds up and never counts against your week.",
+      "bodyFromCoach": "Your coach logged your extra day."
     }
   },
   "auth": {
@@ -1639,7 +1655,9 @@
       "wellbeing": "{{name}} shared how they feel",
       "checkinPrompt": "Week done! Tell your coach how it went in your check-in.",
       "checkinPromptCoach": "Their weekly check-in goes out.",
-      "checkinGo": "Go to my check-in"
+      "checkinGo": "Go to my check-in",
+      "extra": "{{name}} completed an extra day",
+      "extraYou": "You completed an extra day"
     },
     "weekQuestion": {
       "v0": "Another week done! How did the loads and exercises feel?",
@@ -1738,5 +1756,8 @@
       "off": "Off for this person",
       "error": "Couldn't change it. Try again."
     }
+  },
+  "optionalDay": {
+    "autoMessage": "Here's an optional extra training day. If you have the time and energy, go for it."
   }
 }

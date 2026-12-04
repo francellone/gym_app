@@ -25,6 +25,9 @@ import DayTalliesBadge from '@/features/students/components/DayTalliesBadge'
 import SelfTrainingActions from '@/features/selfTraining/components/SelfTrainingActions'
 import SuggestionsPanel from '@/features/exercises/components/SuggestionsPanel'
 import { isSelfCoached } from '@/features/selfTraining/api'
+import { optionalDayIds, optionalDayMessage } from '@/features/plans/optionalDays'
+import { isoWeekKey } from '@/features/milestones/milestoneRules'
+import { saveActiveDay } from '@/features/workouts/activeDayStorage'
 
 export default function StudentDashboard() {
   const { profile } = useAuth()
@@ -155,6 +158,15 @@ export default function StudentDashboard() {
     }
   }, [profile?.id, activePlan?.plan_id, activePlan?.start_date])
 
+  // v90 — día extra opcional (decisión Franco 2026-12-04): la invitación
+  // aparece recién cuando la semana ya está cerrada, para que no compita
+  // con los días obligatorios. Si ya lo hizo esta semana, se muestra hecho.
+  const firstOptional = optionalDayIds(activePlan?.plan)[0] || null
+  const currentWeek = streakState?.weeks?.find((w) => w.weekKey === isoWeekKey(new Date()))
+  const extraDoneThisWeek = !!currentWeek?.extra
+  const showExtraInvite =
+    !!firstOptional && !!streakState?.currentWeekComplete && !extraDoneThisWeek
+
   const hora = new Date().getHours()
   const saludo =
     hora < 12
@@ -180,6 +192,12 @@ export default function StudentDashboard() {
               <Flame size={16} aria-hidden="true" />
               {t('dashboard.weekStreak', { count: streak })}
             </span>
+            {extraDoneThisWeek && (
+              <span className="inline-flex items-center gap-1.5 bg-white/60 rounded-full px-3 py-1 text-sm font-medium text-primary-700">
+                <span aria-hidden="true">⭐</span>
+                {t('dashboard.extraDoneThisWeek')}
+              </span>
+            )}
             {streakState?.freezes > 0 && (
               <span
                 className="inline-flex items-center gap-1.5 bg-white/60 rounded-full px-3 py-1 text-sm font-medium text-texto2"
@@ -253,6 +271,39 @@ export default function StudentDashboard() {
               className="btn-primary w-full mt-4 flex items-center justify-center gap-2 text-base"
             >
               {t('dashboard.seeYourRoutine')}
+              <ChevronRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+
+        {showExtraInvite && (
+          <div className="rounded-[22px] border-2 border-dashed border-primary-300 bg-white p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-bold text-tinta">
+                {t('dashboard.extraInvite.title', {
+                  letter: firstOptional.split('_')[1]?.toUpperCase(),
+                })}
+              </p>
+              <span className="pill-neutral whitespace-nowrap">
+                <span aria-hidden="true">⭐ </span>
+                {t('dashboard.extraInvite.badge')}
+              </span>
+            </div>
+            <p className="mt-2 rounded-xl bg-durazno-50 px-3 py-2 text-sm text-tinta">
+              {optionalDayMessage(activePlan?.plan, firstOptional) || t('optionalDay.autoMessage')}
+            </p>
+            <Link
+              to="/student/workout"
+              onClick={() =>
+                saveActiveDay({
+                  studentId: profile?.id,
+                  dayId: firstOptional,
+                  loggedDate: format(new Date(), 'yyyy-MM-dd'),
+                })
+              }
+              className="btn-primary w-full mt-4 flex items-center justify-center gap-2"
+            >
+              {t('dashboard.extraInvite.cta')}
               <ChevronRight size={18} aria-hidden="true" />
             </Link>
           </div>

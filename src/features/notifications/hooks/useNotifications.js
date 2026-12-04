@@ -21,6 +21,7 @@ export const CHAT_NOTIFICATION_TYPES = [
   'session_completed',
   'week_completed',
   'plan_completed',
+  'extra_day_completed',
   'exercise_unclear',
 ]
 const CHAT_TYPES = new Set(CHAT_NOTIFICATION_TYPES)

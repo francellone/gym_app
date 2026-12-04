@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CompletionMessageField from '../components/CompletionMessageField'
+import { OptionalDaysField, OptionalDayMessageField } from '../components/OptionalDaysField'
+import { buildOptionalDays } from '../optionalDays'
+import { isAutoOptionalDayMessage } from '../optionalDayText'
 import { normalizeCompletionMessage } from '../completionMessage'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
@@ -69,6 +72,9 @@ function CreatePlanPageInner({ selfMode = false }) {
     completion_message: null,
     goal: '',
     sessions_per_week: 3,
+    // v90: días opcionales (siguen a los obligatorios) y su invitación
+    optional_count: 0,
+    optional_messages: {},
     has_activation: false,
     duration_weeks: '',
     is_template: false,
@@ -108,7 +114,11 @@ function CreatePlanPageInner({ selfMode = false }) {
   // Sincronizar planBlocks cuando cambia sessions_per_week o has_activation
   useEffect(() => {
     if (plan.plan_type === 'evaluation') return
-    const sections = getDynamicSections(plan.sessions_per_week, plan.has_activation)
+    const sections = getDynamicSections(
+      plan.sessions_per_week,
+      plan.has_activation,
+      plan.optional_count
+    )
     setPlanBlocks((prev) => {
       const next = {}
       for (const s of sections) next[s.id] = prev[s.id] || []
@@ -118,7 +128,7 @@ function CreatePlanPageInner({ selfMode = false }) {
       if (sections.find((s) => s.id === prev)) return prev
       return sections[0]?.id || 'day_a'
     })
-  }, [plan.sessions_per_week, plan.has_activation, plan.plan_type])
+  }, [plan.sessions_per_week, plan.has_activation, plan.optional_count, plan.plan_type])
 
   // Sincronizar las secciones de evalDays cuando cambia la cantidad de días.
   useEffect(() => {
@@ -261,6 +271,15 @@ function CreatePlanPageInner({ selfMode = false }) {
               ? parseInt(evalSessionsPerWeek) || 1
               : parseInt(plan.sessions_per_week) || 3,
           has_activation: plan.plan_type === 'training' ? plan.has_activation : false,
+          optional_days:
+            plan.plan_type === 'training'
+              ? buildOptionalDays(
+                  plan.sessions_per_week,
+                  plan.optional_count,
+                  plan.optional_messages,
+                  isAutoOptionalDayMessage
+                )
+              : {},
           duration_weeks: plan.duration_weeks ? parseInt(plan.duration_weeks) : null,
           // B4 + Q10 (24/05): para TODO plan_type forzamos is_template=true
           // en el create. La distinción "plantilla vs no-plantilla" desde el
@@ -297,7 +316,11 @@ function CreatePlanPageInner({ selfMode = false }) {
         }
       } else {
         // Entrenamiento: insertar bloques y sus ejercicios
-        const dynamicSections = getDynamicSections(plan.sessions_per_week, plan.has_activation)
+        const dynamicSections = getDynamicSections(
+          plan.sessions_per_week,
+          plan.has_activation,
+          plan.optional_count
+        )
         for (const s of dynamicSections) {
           const blocks = planBlocks[s.id] || []
           for (let bi = 0; bi < blocks.length; bi++) {
@@ -351,7 +374,12 @@ function CreatePlanPageInner({ selfMode = false }) {
   }
 
   const isEval = plan.plan_type === 'evaluation'
-  const dynamicSections = getDynamicSections(plan.sessions_per_week, plan.has_activation)
+  const dynamicSections = getDynamicSections(
+    plan.sessions_per_week,
+    plan.has_activation,
+    plan.optional_count
+  )
+  const activeOptional = dynamicSections.find((s) => s.id === activeSection)?.optional
   const currentBlocks = planBlocks[activeSection] || []
 
   // Índice de bloques strength para numerar "Fuerza 1", "Fuerza 2"...
@@ -553,6 +581,11 @@ function CreatePlanPageInner({ selfMode = false }) {
                   onChange={(e) => setPlan((p) => ({ ...p, sessions_per_week: e.target.value }))}
                 />
               </div>
+              <OptionalDaysField
+                sessionsPerWeek={plan.sessions_per_week}
+                value={plan.optional_count}
+                onChange={(n) => setPlan((p) => ({ ...p, optional_count: n }))}
+              />
               <div hidden={selfMode}>
                 <label className="label">{t('coach.plans.form.durationWeeks')}</label>
                 <input
@@ -736,6 +769,7 @@ function CreatePlanPageInner({ selfMode = false }) {
                       : 'text-gray-500 hover:text-gray-700'
                   }`}
                 >
+                  {s.optional && <span aria-hidden="true">⭐ </span>}
                   {t(`workout.sections.${s.id}`, { defaultValue: s.label })}
                   {blockCount > 0 && (
                     <span className="ml-1 bg-primary-100 text-primary-700 rounded-full px-1.5 text-xs">
@@ -748,6 +782,18 @@ function CreatePlanPageInner({ selfMode = false }) {
           </div>
 
           <div className="space-y-3">
+            {activeOptional && (
+              <OptionalDayMessageField
+                dayLetter={activeSection.split('_')[1]?.toUpperCase()}
+                value={plan.optional_messages?.[activeSection] ?? null}
+                onChange={(v) =>
+                  setPlan((p) => ({
+                    ...p,
+                    optional_messages: { ...p.optional_messages, [activeSection]: v },
+                  }))
+                }
+              />
+            )}
             {currentBlocks.length === 0 && (
               <p className="text-sm text-gray-400 text-center py-3">
                 {t('coach.plans.form.sectionNoBlocks')}

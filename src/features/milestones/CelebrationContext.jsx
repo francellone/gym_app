@@ -53,6 +53,7 @@ async function checkExpiredPlan(studentId) {
   const blocksBySection = buildBlocksBySection(exRes.data, blRes.data)
   const closedDates = closedSessionDates({
     activeDays: activeDaysOf(blocksBySection),
+    optionalDays: a.plan?.optional_days,
     blocksBySection,
     logs: activity.logs,
     blockLogs: activity.blockLogs,

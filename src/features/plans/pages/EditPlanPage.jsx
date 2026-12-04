@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CompletionMessageField from '../components/CompletionMessageField'
+import { OptionalDaysField, OptionalDayMessageField } from '../components/OptionalDaysField'
+import { buildOptionalDays, normalizeOptionalDays, optionalCountOf } from '../optionalDays'
+import { isAutoOptionalDayMessage } from '../optionalDayText'
 import { normalizeCompletionMessage } from '../completionMessage'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
@@ -147,6 +150,14 @@ function EditPlanPageInner({ selfMode = false }) {
           completion_message: p.completion_message ?? null,
           goal: p.goal || '',
           sessions_per_week: p.sessions_per_week || 3,
+          // v90: días opcionales y su invitación (null = automático)
+          optional_count: optionalCountOf(p),
+          optional_messages: Object.fromEntries(
+            Object.entries(normalizeOptionalDays(p.optional_days)).map(([k, v]) => [
+              k,
+              v.message ?? null,
+            ])
+          ),
           has_activation: p.has_activation || false,
           duration_weeks: p.duration_weeks || '',
           is_template: p.is_template || false,
@@ -257,7 +268,8 @@ function EditPlanPageInner({ selfMode = false }) {
           // Armar blocks por sección con sus ejercicios anidados
           const sections = getDynamicSections(
             loadedPlan.sessions_per_week,
-            loadedPlan.has_activation
+            loadedPlan.has_activation,
+            loadedPlan.optional_count
           )
 
           const exsByBlock = {}
@@ -319,7 +331,11 @@ function EditPlanPageInner({ selfMode = false }) {
   useEffect(() => {
     if (loading) return
     if (plan.plan_type === 'evaluation') return
-    const sections = getDynamicSections(plan.sessions_per_week, plan.has_activation)
+    const sections = getDynamicSections(
+      plan.sessions_per_week,
+      plan.has_activation,
+      plan.optional_count
+    )
     setPlanBlocks((prev) => {
       const next = {}
       for (const s of sections) next[s.id] = prev[s.id] || []
@@ -340,7 +356,7 @@ function EditPlanPageInner({ selfMode = false }) {
       if (sections.find((s) => s.id === prev)) return prev
       return sections[0]?.id || 'day_a'
     })
-  }, [plan.sessions_per_week, plan.has_activation, plan.plan_type, loading])
+  }, [plan.sessions_per_week, plan.has_activation, plan.optional_count, plan.plan_type, loading])
 
   // Sincronizar secciones de evalDays cuando cambia la cantidad de días.
   useEffect(() => {
@@ -509,6 +525,15 @@ function EditPlanPageInner({ selfMode = false }) {
               ? parseInt(evalSessionsPerWeek) || 1
               : parseInt(plan.sessions_per_week) || 3,
           has_activation: plan.plan_type === 'training' ? plan.has_activation : false,
+          optional_days:
+            plan.plan_type === 'training'
+              ? buildOptionalDays(
+                  plan.sessions_per_week,
+                  plan.optional_count,
+                  plan.optional_messages,
+                  isAutoOptionalDayMessage
+                )
+              : {},
           duration_weeks: plan.duration_weeks ? parseInt(plan.duration_weeks) : null,
           is_template: plan.is_template,
           plan_type: plan.plan_type,
@@ -578,7 +603,11 @@ function EditPlanPageInner({ selfMode = false }) {
         }
       } else {
         // Entrenamiento: upsert bloques + ejercicios
-        const sectionsToSave = getDynamicSections(plan.sessions_per_week, plan.has_activation)
+        const sectionsToSave = getDynamicSections(
+          plan.sessions_per_week,
+          plan.has_activation,
+          plan.optional_count
+        )
         for (const s of sectionsToSave) {
           const blocks = planBlocks[s.id] || []
           for (let bi = 0; bi < blocks.length; bi++) {
@@ -700,7 +729,12 @@ function EditPlanPageInner({ selfMode = false }) {
     )
 
   const isEval = plan.plan_type === 'evaluation'
-  const dynamicSections = getDynamicSections(plan.sessions_per_week, plan.has_activation)
+  const dynamicSections = getDynamicSections(
+    plan.sessions_per_week,
+    plan.has_activation,
+    plan.optional_count
+  )
+  const activeOptional = dynamicSections.find((s) => s.id === activeSection)?.optional
   const currentBlocks = planBlocks[activeSection] || []
 
   // Numerar "Fuerza 1", "Fuerza 2"
@@ -890,6 +924,11 @@ function EditPlanPageInner({ selfMode = false }) {
                   onChange={(e) => setPlan((p) => ({ ...p, sessions_per_week: e.target.value }))}
                 />
               </div>
+              <OptionalDaysField
+                sessionsPerWeek={plan.sessions_per_week}
+                value={plan.optional_count}
+                onChange={(n) => setPlan((p) => ({ ...p, optional_count: n }))}
+              />
               <div hidden={selfMode}>
                 <label className="label">{t('coach.plans.form.durationWeeks')}</label>
                 <input
@@ -1076,6 +1115,7 @@ function EditPlanPageInner({ selfMode = false }) {
                       : 'text-gray-500 hover:text-gray-700'
                   }`}
                 >
+                  {s.optional && <span aria-hidden="true">⭐ </span>}
                   {t(`workout.sections.${s.id}`, { defaultValue: s.label })}
                   {blockCount > 0 && (
                     <span className="ml-1 bg-primary-100 text-primary-700 rounded-full px-1.5 text-xs">
@@ -1088,6 +1128,18 @@ function EditPlanPageInner({ selfMode = false }) {
           </div>
 
           <div className="space-y-3">
+            {activeOptional && (
+              <OptionalDayMessageField
+                dayLetter={activeSection.split('_')[1]?.toUpperCase()}
+                value={plan.optional_messages?.[activeSection] ?? null}
+                onChange={(v) =>
+                  setPlan((p) => ({
+                    ...p,
+                    optional_messages: { ...p.optional_messages, [activeSection]: v },
+                  }))
+                }
+              />
+            )}
             {currentBlocks.length === 0 && (
               <p className="text-sm text-gray-400 text-center py-3">
                 {t('coach.plans.form.sectionNoBlocks')}

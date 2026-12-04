@@ -414,5 +414,14 @@
     "notFound": "No se encontró el plan o la persona (referencia inválida).",
     "alreadyActive": "Esa persona ya tiene un plan activo con esas condiciones. Reemplazá el actual desde su ficha.",
     "generic": "Error al asignar el plan"
+  },
+  "optionalDays": {
+    "label": "Días opcionales",
+    "hint": "Se suman a los días por semana. No cuentan para la racha ni el cumplimiento: si no los hace, no pasa nada.",
+    "dayTitle": "Día {{letter}} opcional",
+    "dayHint": "La persona lo ve como una invitación. Si lo hace, se festeja y te enterás en el chat.",
+    "messageLabel": "Mensaje para invitar",
+    "autoHint": "Es el mensaje automático: cada persona lo ve en su idioma. Si lo cambiás, se muestra tal cual lo escribas.",
+    "customHint": "Se muestra tal cual en la pantalla de la persona."
   }
 }

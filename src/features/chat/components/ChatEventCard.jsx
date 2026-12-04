@@ -16,6 +16,7 @@ import {
   ClipboardCheck,
   CheckCheck,
   Undo2,
+  Star,
 } from 'lucide-react'
 import { WELLBEING_METRICS } from '@/features/wellbeing/wellbeingMetrics'
 import { weeklyWellbeing, weekStartOfEvent, weekQuestionKey } from '../chatModel'
@@ -25,6 +26,7 @@ import { isCheckinEraWeekEvent } from '@/features/checkin/checkin'
 const TONE = {
   day_complete: { Icon: CalendarCheck, cls: 'bg-green-100 text-green-700' },
   week_complete: { Icon: CheckCircle2, cls: 'bg-green-100 text-green-700' },
+  extra_day: { Icon: Star, cls: 'bg-green-100 text-green-700' },
   plan_complete: { Icon: Flag, cls: 'bg-green-100 text-green-700' },
   personal_best: { Icon: Trophy, cls: 'bg-durazno-100 text-primary-700' },
   exercise_unclear: { Icon: HelpCircle, cls: 'bg-amber-100 text-amber-700' },

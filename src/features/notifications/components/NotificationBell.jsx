@@ -41,6 +41,7 @@ import {
   HelpCircle,
   UserPlus,
   UserX,
+  Star,
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { dateLocale } from '@/i18n/dateLocale'
@@ -121,6 +122,12 @@ const TYPE_CONFIG = {
   },
   plan_completed: {
     Icon: Trophy,
+    color: 'text-green-600',
+    bg: 'bg-green-100',
+  },
+  // v90: día opcional completado (también se ve en el chat)
+  extra_day_completed: {
+    Icon: Star,
     color: 'text-green-600',
     bg: 'bg-green-100',
   },
@@ -233,6 +240,7 @@ export function getNotificationTargetUrl(notification) {
     case 'session_completed':
     case 'week_completed':
     case 'plan_completed':
+    case 'extra_day_completed':
       return data.student_id ? `/coach/students/${data.student_id}` : null
     case 'personal_best_voided':
     case 'exercise_unclear':

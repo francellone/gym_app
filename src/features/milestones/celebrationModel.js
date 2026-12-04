@@ -19,16 +19,19 @@ import {
   detectDayMilestone,
   detectWeekMilestone,
   detectPlanMilestone,
+  detectExtraDayMilestone,
   buildWeekStatuses,
   isoWeekKey,
 } from './milestoneRules'
 import { computeWeekAdherence } from '@/features/plans/assignmentHelpers'
 import { isWeekComplete } from '@/features/workouts/sessionProgress'
 import { isDayStateClosed } from '@/features/workouts/completionRules'
+import { mandatoryDays, optionalDaysIn } from '@/features/plans/optionalDays'
 
 export const LEVEL_RANK = { toast: 1, sheet: 2, full: 3 }
 export const CONFETTI = {
   toast: 60,
+  extra: 90,
   best: 30,
   sheet: 140,
   full: { strong: 220, good: 120, gentle: 0 },
@@ -75,26 +78,37 @@ export function computeLiveCandidates({
   assignment,
   blocksBySection,
   activity,
+  optionalDays,
   today,
 } = {}) {
   const prevState = prevStates?.[dayId]
   const nextState = nextStates?.[dayId]
   if (!isDayStateClosed(nextState) || isDayStateClosed(prevState)) return []
 
+  // v90: un día OPCIONAL no toca semana, racha ni plan; solo su festejo.
+  const activeDays = activeDaysOf(blocksBySection)
+  const optionalIds = optionalDaysIn(activeDays, optionalDays)
+  if (optionalIds.includes(dayId)) {
+    const extraM = detectExtraDayMilestone({ prevStates, nextStates, date, dayId, optionalIds })
+    return extraM ? [extraM] : []
+  }
+  const mandatory = new Set(mandatoryDays(activeDays, optionalDays))
+
   const out = []
   const dayM = detectDayMilestone({ prevState, nextState, date, dayId })
   if (dayM) out.push(dayM)
 
-  const activeDays = activeDaysOf(blocksBySection)
   const closed = closedSessionDates({
     activeDays,
+    optionalDays,
     blocksBySection,
     logs: activity?.logs,
     blockLogs: activity?.blockLogs,
   })
-  // Antes del guardado la fecha ya contaba si OTRO día estaba cerrado.
+  // Antes del guardado la fecha ya contaba si OTRO día (obligatorio)
+  // estaba cerrado.
   const otherWasClosed = Object.entries(prevStates || {}).some(
-    ([id, st]) => id !== dayId && isDayStateClosed(st)
+    ([id, st]) => id !== dayId && mandatory.has(id) && isDayStateClosed(st)
   )
   const prevClosed = otherWasClosed ? closed : closed.filter((d) => d !== date)
   const nextClosed = closed.includes(date) ? closed : [...closed, date].sort()
@@ -144,11 +158,24 @@ export function computeLiveRevocations({
   assignment,
   blocksBySection,
   activity,
+  optionalDays,
   today,
 } = {}) {
   const out = []
-  const prev = Object.values(prevStates || {})
-  const next = Object.values(nextStates || {})
+  // v90: los días opcionales se miran aparte (hito extra_day).
+  const activeDays = activeDaysOf(blocksBySection)
+  const optionalIds = optionalDaysIn(activeDays, optionalDays)
+  const pick = (states, opt) =>
+    Object.entries(states || {})
+      .filter(([id]) => optionalIds.includes(id) === opt)
+      .map(([, st]) => st)
+  const prevExtra = pick(prevStates, true)
+  const nextExtra = pick(nextStates, true)
+  if (prevExtra.includes('complete') && !nextExtra.includes('complete')) {
+    out.push({ kind: 'extra_day', periodKey: date })
+  }
+  const prev = pick(prevStates, false)
+  const next = pick(nextStates, false)
   if (prev.includes('complete') && !next.includes('complete')) {
     out.push({ kind: 'day_complete', periodKey: date })
   }
@@ -156,7 +183,8 @@ export function computeLiveRevocations({
   if (!lostSession || !assignment) return out
 
   const closed = closedSessionDates({
-    activeDays: activeDaysOf(blocksBySection),
+    activeDays,
+    optionalDays,
     blocksBySection,
     logs: activity?.logs,
     blockLogs: activity?.blockLogs,
@@ -249,6 +277,22 @@ export function toCelebration(milestone, { studentId } = {}) {
       titleVars: { letter: dayLetter(p.day_id) },
       bodyKey: fromCoach ? 'celebrations.day.bodyFromCoach' : 'celebrations.day.body',
       bodyVars: { date: milestone.period_key },
+      fromCoach,
+    }
+  }
+
+  // v90 — día extra: hoja chica con lluvia de estrellitas.
+  if (milestone.kind === 'extra_day') {
+    return {
+      ...base,
+      level: 'sheet',
+      confetti: CONFETTI.extra,
+      confettiShape: 'star',
+      icon: '⭐',
+      titleKey: 'celebrations.extra.title',
+      bodyKey: fromCoach ? 'celebrations.extra.bodyFromCoach' : 'celebrations.extra.body',
+      bodyVars: { date: milestone.period_key },
+      stats: [],
       fromCoach,
     }
   }

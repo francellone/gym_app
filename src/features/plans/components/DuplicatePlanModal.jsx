@@ -38,6 +38,8 @@ export default function DuplicatePlanModal({ plan, onClose, onDone }) {
         description: plan.description ?? null,
         // v55: el mensaje de cierre viaja con el duplicado
         completion_message: plan.completion_message ?? null,
+        // v90: los días opcionales viajan con el duplicado
+        optional_days: plan.optional_days ?? {},
         goal: plan.goal ?? null,
         sessions_per_week: plan.sessions_per_week,
         duration_weeks: plan.duration_weeks ?? null,

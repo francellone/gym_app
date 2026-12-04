@@ -33,6 +33,7 @@ import { computeWeekAdherence, startOfWeekMonday } from '@/features/plans/assign
 import { isWeekComplete, computeDayStateMap } from '@/features/workouts/sessionProgress'
 import { isDayStateClosed, isLogDone } from '@/features/workouts/completionRules'
 import { maxWeightOfLog, readLogReps, readLogWeights } from '@/features/plans/helpers'
+import { mandatoryDays, optionalDaysIn } from '@/features/plans/optionalDays'
 import { repsMaxOfLog } from '@/features/progress/progression'
 
 // ── Constantes de producto (ajustables sin tocar la lógica) ────
@@ -107,6 +108,18 @@ export function dayCelebrationLevel(state) {
   return null
 }
 
+// v90 — Hito de día extra: un día OPCIONAL pasó a 'complete' y la fecha
+// todavía no tenía otro opcional completo. Uno por fecha.
+export function detectExtraDayMilestone({ prevStates, nextStates, date, dayId, optionalIds } = {}) {
+  const key = dayKey(date)
+  const opt = new Set(optionalIds || [])
+  if (!key || !opt.has(dayId)) return null
+  if (nextStates?.[dayId] !== 'complete' || prevStates?.[dayId] === 'complete') return null
+  const otherWasComplete = [...opt].some((id) => id !== dayId && prevStates?.[id] === 'complete')
+  if (otherWasComplete) return null
+  return { kind: 'extra_day', periodKey: key, payload: { sections: [dayId] } }
+}
+
 // Hito de día: solo en la transición a 'complete'.
 export function detectDayMilestone({ prevState, nextState, date, dayId } = {}) {
   const key = dayKey(date)
@@ -121,7 +134,46 @@ export function detectDayMilestone({ prevState, nextState, date, dayId } = {}) {
 // plan_block_id. Se agrupan por fecha y se evalúa cada día del plan con
 // computeDayStateMap: la fecha cuenta si algún día quedó cerrado.
 // ============================================================
-export function closedSessionDates({ activeDays, blocksBySection, logs, blockLogs } = {}) {
+// v90: con `optionalDays` (plan o su optional_days) solo cuentan los días
+// OBLIGATORIOS. Una fecha con solo días opcionales no es sesión del plan.
+export function closedSessionDates({
+  activeDays,
+  optionalDays,
+  blocksBySection,
+  logs,
+  blockLogs,
+} = {}) {
+  return datesWhere({
+    days: mandatoryDays(activeDays, optionalDays),
+    blocksBySection,
+    logs,
+    blockLogs,
+    test: (states) => Object.values(states).some(isDayStateClosed),
+  })
+}
+
+// v90: fechas en que se COMPLETÓ algún día opcional (sea o no también
+// fecha del plan). Es lo que se festeja como "día extra".
+export function closedExtraDates({
+  activeDays,
+  optionalDays,
+  blocksBySection,
+  logs,
+  blockLogs,
+} = {}) {
+  const days = optionalDaysIn(activeDays, optionalDays)
+  if (days.length === 0) return []
+  return datesWhere({
+    days,
+    blocksBySection,
+    logs,
+    blockLogs,
+    test: (states) => Object.values(states).includes('complete'),
+  })
+}
+
+function datesWhere({ days, blocksBySection, logs, blockLogs, test }) {
+  const activeDays = days
   const byDate = new Map()
   const slot = (date) => {
     if (!byDate.has(date)) byDate.set(date, { logs: {}, blockLogs: {} })
@@ -143,7 +195,7 @@ export function closedSessionDates({ activeDays, blocksBySection, logs, blockLog
       logs: maps.logs,
       blockLogs: maps.blockLogs,
     })
-    if (Object.values(states).some(isDayStateClosed)) out.push(date)
+    if (test(states)) out.push(date)
   }
   return out.sort()
 }
@@ -404,7 +456,10 @@ export function checkOutlierValue({
 //   current    → semana en curso sin completar: no juzga todavía
 //   incomplete → semana terminada sin completar
 // Si varias asignaciones tocan la semana, gana la que la completa.
-export function buildWeekStatuses({ assignments, closedDates, fromDate, today } = {}) {
+// v90: `extraDates` marca con `extra: true` las semanas con algún día extra
+// (la estrella de la racha). No cambia el estado de la semana.
+export function buildWeekStatuses({ assignments, closedDates, extraDates, fromDate, today } = {}) {
+  const extraWeeks = new Set((extraDates || []).map((d) => isoWeekKey(d)))
   const now = today || new Date()
   const start = startOfWeekMonday(parseYMD(fromDate) || now)
   const currentWeek = isoWeekKey(now)
@@ -421,7 +476,7 @@ export function buildWeekStatuses({ assignments, closedDates, fromDate, today } 
       }
       status = key === currentWeek ? 'current' : 'incomplete'
     }
-    out.push({ weekKey: key, status })
+    out.push(extraWeeks.has(key) ? { weekKey: key, status, extra: true } : { weekKey: key, status })
   }
   return out
 }

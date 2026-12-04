@@ -414,5 +414,14 @@
     "notFound": "The plan or student wasn't found (invalid reference).",
     "alreadyActive": "That student already has an active plan with those conditions. Replace the current one from their profile.",
     "generic": "Error assigning the plan"
+  },
+  "optionalDays": {
+    "label": "Optional days",
+    "hint": "Added on top of the days per week. They don't count toward the streak or adherence: skipping them has no effect.",
+    "dayTitle": "Optional day {{letter}}",
+    "dayHint": "The person sees it as an invitation. If they do it, it's celebrated and you'll see it in the chat.",
+    "messageLabel": "Invitation message",
+    "autoHint": "This is the automatic message: each person sees it in their own language. If you change it, it's shown exactly as you write it.",
+    "customHint": "It's shown as is on the person's screen."
   }
 }

@@ -13,6 +13,7 @@
 import { fetchAllRows } from '@/lib/fetchAllRows'
 import {
   buildWeekStatuses,
+  closedExtraDates,
   closedSessionDates,
   computeWeeklyStreak,
   isoWeekKey,
@@ -45,8 +46,18 @@ export function streakWindowStart(assignments, today = new Date()) {
 }
 
 // Fechas cerradas de TODOS los planes: cada registro se evalúa contra la
-// estructura de su propio plan.
-export function closedDatesAcrossPlans({ planExercises, planBlocks, logs, blockLogs }) {
+// estructura de su propio plan. v90: `optionalByPlan` (plan_id →
+// optional_days) deja afuera los días opcionales; esas fechas van en
+// extraDatesAcrossPlans.
+export function closedDatesAcrossPlans(args) {
+  return acrossPlans(args, closedSessionDates)
+}
+
+export function extraDatesAcrossPlans(args) {
+  return acrossPlans(args, closedExtraDates)
+}
+
+function acrossPlans({ planExercises, planBlocks, logs, blockLogs, optionalByPlan }, fn) {
   const byPlan = new Map()
   const slot = (id) => {
     if (!byPlan.has(id)) byPlan.set(id, { ex: [], bl: [], logs: [], blockLogs: [] })
@@ -57,11 +68,12 @@ export function closedDatesAcrossPlans({ planExercises, planBlocks, logs, blockL
   for (const l of logs || []) if (l.plan_id) slot(l.plan_id).logs.push(l)
   for (const b of blockLogs || []) if (b.plan_id) slot(b.plan_id).blockLogs.push(b)
   const all = new Set()
-  for (const p of byPlan.values()) {
+  for (const [planId, p] of byPlan) {
     if (p.logs.length === 0 && p.blockLogs.length === 0) continue
     const bbs = buildBlocksBySection(p.ex, p.bl)
-    for (const d of closedSessionDates({
+    for (const d of fn({
       activeDays: activeDaysOf(bbs),
+      optionalDays: optionalByPlan?.[planId],
       blocksBySection: bbs,
       logs: p.logs,
       blockLogs: p.blockLogs,
@@ -73,11 +85,12 @@ export function closedDatesAcrossPlans({ planExercises, planBlocks, logs, blockL
 }
 
 // Estado de la racha a partir de asignaciones y fechas cerradas.
-export function computeStreakState({ assignments, closedDates, today = new Date() }) {
+export function computeStreakState({ assignments, closedDates, extraDates, today = new Date() }) {
   const training = (assignments || []).filter(isTrainingAssignment)
   const weeks = buildWeekStatuses({
     assignments: training,
     closedDates,
+    extraDates,
     fromDate: streakWindowStart(training, today),
     today,
   })
@@ -99,7 +112,7 @@ export async function loadStreakState(supabase, studentId, today = new Date()) {
   const { data: assignments, error } = await supabase
     .from('plan_assignments')
     .select(
-      'id, plan_id, start_date, closed_at, status, schedule_mode, preferred_days, expected_end_date, plan:plans!plan_id(id, plan_type, sessions_per_week)'
+      'id, plan_id, start_date, closed_at, status, schedule_mode, preferred_days, expected_end_date, plan:plans!plan_id(id, plan_type, sessions_per_week, optional_days)'
     )
     .eq('student_id', studentId)
   if (error) throw error
@@ -142,11 +155,17 @@ export async function loadStreakState(supabase, studentId, today = new Date()) {
   ])
   if (exRes.error) throw exRes.error
   if (blRes.error) throw blRes.error
-  const closedDates = closedDatesAcrossPlans({
+  const optionalByPlan = Object.fromEntries(
+    training.filter((a) => a.plan_id).map((a) => [a.plan_id, a.plan?.optional_days])
+  )
+  const across = {
     planExercises: exRes.data,
     planBlocks: blRes.data,
     logs,
     blockLogs,
-  })
-  return computeStreakState({ assignments: training, closedDates, today })
+    optionalByPlan,
+  }
+  const closedDates = closedDatesAcrossPlans(across)
+  const extraDates = extraDatesAcrossPlans(across)
+  return computeStreakState({ assignments: training, closedDates, extraDates, today })
 }
