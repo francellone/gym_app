@@ -1,4 +1,4 @@
-import { isOptionalLog } from '@/features/plans/optionalDays'
+import { isOptionalLog, optionalDayIds } from '@/features/plans/optionalDays'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -75,6 +75,8 @@ export default function StudentPanel({
   // Adherencia (semanas cerradas TOTALES): fechas entrenadas de TODOS
   // los planes de training del alumno + sessions_per_week objetivo.
   const [allTrainingDates, setAllTrainingDates] = useState([])
+  // v90: días opcionales del plan elegido (⭐ en las tildes)
+  const [optionalIds, setOptionalIds] = useState([])
   const [sessionsPerWeek, setSessionsPerWeek] = useState(null)
   const [loading, setLoading] = useState(false)
   // Wellbeing (2026-08-27): fetch propio, independiente del plan — un alumno
@@ -140,7 +142,11 @@ export default function StudentPanel({
               .gte('logged_date', periodStart)
               .lte('logged_date', periodEnd)
               .neq('status', 'skipped'), // v54: una omisión declarada no es un día entrenado
-            supabase.from('plans').select('sessions_per_week').eq('id', planId).maybeSingle(),
+            supabase
+              .from('plans')
+              .select('sessions_per_week, optional_days')
+              .eq('id', planId)
+              .maybeSingle(),
           ])
         if (cancelled) return
         setPlanExercises(exercisesRes.data || [])
@@ -157,6 +163,7 @@ export default function StudentPanel({
         )
         setAllTrainingDates(dates)
         setSessionsPerWeek(Number(planRes.data?.sessions_per_week) || null)
+        setOptionalIds(optionalDayIds(planRes.data))
       } catch (err) {
         console.error('[StudentPanel] fetch', err)
         if (!cancelled) {
@@ -414,7 +421,7 @@ export default function StudentPanel({
               <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
                 {t('coach.dashboard.panel.tallies')}
               </h4>
-              <DayTalliesBadge tallies={tallies} showLegend />
+              <DayTalliesBadge tallies={tallies} showLegend optionalIds={optionalIds} />
             </div>
           </div>
 

@@ -251,7 +251,11 @@ export default function StudentDashboard() {
           {activePlan && (
             <div className="mt-4 pt-4 border-t border-linea">
               <h4 className="eyebrow mb-2">{t('dashboard.dayTalliesTitle')}</h4>
-              <DayTalliesBadge tallies={dayTallies} showLegend />
+              <DayTalliesBadge
+                tallies={dayTallies}
+                showLegend
+                optionalIds={optionalDayIds(activePlan?.plan)}
+              />
             </div>
           )}
         </div>

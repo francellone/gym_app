@@ -22,9 +22,11 @@ import { formatTallyForDisplay } from '../dayTalliesLogic'
 //   showLegend boolean   Si true, suma leyenda chica al final
 //   className  string
 //   emptyText  string    Texto cuando tallies vacío
+//   optionalIds string[] (v90) días opcionales: llevan ⭐, borde punteado y
+//                        entrada en la leyenda.
 // ============================================================
 
-const DEFAULT_SECTIONS = ['day_a', 'day_b', 'day_c', 'day_d']
+const DEFAULT_SECTIONS = ['day_a', 'day_b', 'day_c', 'day_d', 'day_e', 'day_f', 'day_g']
 
 export default function DayTalliesBadge({
   tallies,
@@ -34,6 +36,7 @@ export default function DayTalliesBadge({
   showLegend = false,
   className = '',
   emptyText = null,
+  optionalIds = [],
 }) {
   // i18n (doc 46): defaults traducidos. El coach siempre está en 'es', así
   // que su vista no cambia; las props siguen permitiendo override.
@@ -46,6 +49,10 @@ export default function DayTalliesBadge({
   }
   const resolvedEmptyText = emptyText ?? t('tallies.empty')
   const safeTallies = tallies || {}
+  const optional = new Set(optionalIds || [])
+  const labelOf = (section) =>
+    resolvedDayLabels[section] ||
+    t('tallies.dayN', { letter: String(section).split('_')[1]?.toUpperCase() || section })
 
   // Filtramos secciones que efectivamente tienen registros.
   const visibleSections = sections.filter((s) => {
@@ -61,6 +68,7 @@ export default function DayTalliesBadge({
     )
   }
 
+  const anyOptional = visibleSections.some((s) => optional.has(s))
   const isCompact = variant === 'compact'
   const containerClasses = isCompact
     ? `inline-flex flex-wrap items-center gap-x-2 gap-y-1 ${className}`
@@ -70,7 +78,8 @@ export default function DayTalliesBadge({
     <div className={containerClasses}>
       {visibleSections.map((section) => {
         const tally = safeTallies[section]
-        const label = resolvedDayLabels[section] || section
+        const isOptional = optional.has(section)
+        const label = `${isOptional ? '⭐ ' : ''}${labelOf(section)}`
         const display = formatTallyForDisplay(tally)
         const hasParcial = tally.parcial > 0
 
@@ -92,7 +101,9 @@ export default function DayTalliesBadge({
         return (
           <span
             key={section}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-50 border border-primary-100 text-sm"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-50 text-sm ${
+              isOptional ? 'border border-dashed border-primary-300' : 'border border-primary-100'
+            }`}
             title={`${label}: ${t('tallies.full', { count: tally.entero })}${
               hasParcial ? `, ${t('tallies.partial', { count: tally.parcial })}` : ''
             }`}
@@ -111,6 +122,7 @@ export default function DayTalliesBadge({
         <span className="text-[11px] text-gray-400 ml-1">
           <span className="text-primary-600">✓</span> {t('tallies.legendFull')} ·{' '}
           <span className="text-amber-700">◐</span> {t('tallies.legendPartial')}
+          {anyOptional && <> · ⭐ {t('tallies.legendOptional')}</>}
         </span>
       )}
     </div>

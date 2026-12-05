@@ -1,3 +1,4 @@
+import { optionalDayIds } from '@/features/plans/optionalDays'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
@@ -102,7 +103,12 @@ export default function StudentDayTalliesCard({
       {loading ? (
         <p className="text-xs text-gray-400 italic">{tr('common.loading')}</p>
       ) : (
-        <DayTalliesBadge tallies={tallies} variant={variant} showLegend />
+        <DayTalliesBadge
+          tallies={tallies}
+          variant={variant}
+          showLegend
+          optionalIds={optionalDayIds(activeAssignment.plan)}
+        />
       )}
     </div>
   )

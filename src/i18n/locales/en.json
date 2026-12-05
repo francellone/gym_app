@@ -184,7 +184,9 @@
     "partial_one": "{{count}} partial",
     "partial_other": "{{count}} partial",
     "legendFull": "full",
-    "legendPartial": "partial"
+    "legendPartial": "partial",
+    "dayN": "Day {{letter}}",
+    "legendOptional": "optional"
   },
   "evalType": {
     "one_rm": "Max Strength (1RM)",

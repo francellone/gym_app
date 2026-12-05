@@ -1,3 +1,4 @@
+import { optionalDayIds } from '@/features/plans/optionalDays'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -75,7 +76,7 @@ export default function CoachAdherenceList({
         const assignmentsQuery = supabase
           .from('plan_assignments')
           .select(
-            'id, plan_id, student_id, start_date, plan_type, status, plan:plans!plan_id(title, plan_type), student:profiles!student_id(id, name, avatar_url, active)'
+            'id, plan_id, student_id, start_date, plan_type, status, plan:plans!plan_id(title, plan_type, optional_days), student:profiles!student_id(id, name, avatar_url, active)'
           )
           .eq('status', 'active')
           .eq('plan_type', 'training')
@@ -390,7 +391,11 @@ function AdherenceRow({ assignment, student, tallies, hasAnyTally, behind = null
         )}
         <div className="mt-1">
           {hasAnyTally ? (
-            <DayTalliesBadge tallies={tallies} variant="compact" />
+            <DayTalliesBadge
+              tallies={tallies}
+              variant="compact"
+              optionalIds={optionalDayIds(assignment.plan)}
+            />
           ) : (
             <p className="text-[13px] text-texto2">{t('coach.dashboard.adherence.noLogs')}</p>
           )}
