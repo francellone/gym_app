@@ -33,11 +33,15 @@ import ChartHeader from '../components/ChartHeader'
 import RepsWeightChart from '../components/RepsWeightChart'
 import { credibleSessionMinutes } from '@/features/workouts/sessionDuration'
 
+// "Todo" arranca en 2020, igual que en la vista del coach: antes eran 365 días
+// y se comía el historial viejo (los planes en Excel cargados de 2025).
+const ALL_TIME_FROM = '2020-01-01'
+
 const PERIODS = [
   { label: '1m', days: 30 },
   { label: '3m', days: 90 },
   { label: '6m', days: 180 },
-  { labelKey: 'progress.periodAll', days: 365 },
+  { labelKey: 'progress.periodAll', days: 'all' },
 ]
 
 function Card({ children, className = '' }) {
@@ -209,7 +213,8 @@ export default function ProgressPage() {
 
   async function fetchData() {
     setLoading(true)
-    const since = format(subDays(new Date(), period), 'yyyy-MM-dd')
+    const since =
+      period === 'all' ? ALL_TIME_FROM : format(subDays(new Date(), period), 'yyyy-MM-dd')
 
     const [logsRes, sessionsRes, wellbeingRes, tagsRes, tagAssignRes] = await Promise.all([
       // Joineamos plan_type para excluir logs de evaluaciones de los
@@ -675,7 +680,7 @@ export default function ProgressPage() {
                   </p>
                 )}
                 {/* doc 50: aviso para ampliar el período cuando hay 0-1 puntos */}
-                {repsWeightData.length <= 1 && !seriesInfo.timeOnly && period < 365 && (
+                {repsWeightData.length <= 1 && !seriesInfo.timeOnly && period !== 'all' && (
                   <p className="text-xs text-amber-600 mt-2 text-center">
                     {t('progress.widenPeriodHint')}
                   </p>

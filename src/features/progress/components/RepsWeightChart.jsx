@@ -29,7 +29,10 @@ export function SetsTooltip({ active, payload, label, unitShort, unilateral, lan
   const sets = (p.sets || [])
     .map((s) => {
       const r = s.reps != null ? fmt(s.reps, lang) : '—'
-      return s.kg != null ? `${r} × ${fmt(s.kg, lang)} kg` : r
+      if (s.kg == null) return r
+      const side =
+        s.kgSide != null ? ` (${fmt(s.kgSide, lang)} kg ${t('progressChart.perSide')})` : ''
+      return `${r} × ${fmt(s.kg, lang)} kg${side}`
     })
     .join(' · ')
   return (
@@ -53,7 +56,7 @@ export function SetsTooltip({ active, payload, label, unitShort, unilateral, lan
       {sets && (
         <p className="text-gray-500 mt-1 pt-1 border-t border-gray-100">
           {t('progressChart.setsDetail', { count: p.sets.length })}: {sets}
-          {unilateral ? ` (${t('progressChart.perSide')})` : ''}
+          {unilateral ? ` (${t('progressChart.repsPerSide')})` : ''}
         </p>
       )}
     </div>

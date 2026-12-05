@@ -61,6 +61,23 @@ describe('SetsTooltip (detalle de la sesión)', () => {
       />
     )
     expect(screen.queryByText(/Kilos/)).toBeNull()
-    expect(screen.getByText('2 series: 10 · 8 (por lado)')).toBeTruthy()
+    expect(screen.getByText('2 series: 10 · 8 (reps por lado)')).toBeTruthy()
+  })
+  it('unilateral con kilos: muestra el total y lo cargado por lado', () => {
+    render(
+      <SetsTooltip
+        active
+        label="03/10"
+        payload={[
+          { payload: { best: 8, avg: 8, kg: 30, sets: [{ reps: 8, kg: 30, kgSide: 15 }] } },
+        ]}
+        unitShort="reps"
+        unilateral
+        lang="es"
+        t={t}
+      />
+    )
+    expect(screen.getByText('Kilos máx.: 30 kg')).toBeTruthy()
+    expect(screen.getByText('1 serie: 8 × 30 kg (15 kg por lado) (reps por lado)')).toBeTruthy()
   })
 })

@@ -21,6 +21,19 @@ describe('setsOfLog', () => {
       { reps: 10, kg: null },
     ])
   })
+  it('unilateral: los kilos pasan a total y guarda el valor por lado', () => {
+    expect(setsOfLog(log('2026-10-01', [8, 8], [15, null], { unilateral: true }))).toEqual([
+      { reps: 8, kg: 30, kgSide: 15 },
+      { reps: 8, kg: null },
+    ])
+  })
+  it('el flag del registro gana sobre el del catálogo', () => {
+    const l = log('2026-10-01', [8], [50], {
+      unilateral: false,
+      plan_exercise: { exercise: { default_unilateral: true } },
+    })
+    expect(setsOfLog(l)).toEqual([{ reps: 8, kg: 50 }])
+  })
   it('lee el formato viejo (actual_weight replicado)', () => {
     expect(
       setsOfLog({ logged_date: 'x', actual_reps: '["8","8"]', actual_weight: 20, actual_sets: 2 })
@@ -55,6 +68,13 @@ describe('buildRepsWeightSeries', () => {
     ])
     expect(pts.map((p) => p.iso)).toEqual(['2026-10-01', '2026-10-02'])
     expect(pts[1]).toMatchObject({ best: 8, avg: 7, kg: 55 })
+  })
+  it('mismo ejercicio cargado por lado y en total queda en la misma unidad', () => {
+    const pts = buildRepsWeightSeries([
+      log('2026-02-21', [10], [15], { unilateral: true }),
+      log('2026-04-01', [8], [50], { unilateral: false }),
+    ])
+    expect(pts.map((p) => p.kg)).toEqual([30, 50])
   })
   it('registros sin datos no generan puntos', () => {
     expect(buildRepsWeightSeries([log('2026-10-01', [], [])])).toEqual([])
