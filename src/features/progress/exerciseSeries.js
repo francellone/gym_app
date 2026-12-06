@@ -11,14 +11,14 @@
 //   - Kilos = máximo del día, solo si hay kilos cargados. Una sesión sin kilos
 //     igual tiene sus reps (antes desaparecía del gráfico de peso).
 //   - Unilateral: las reps son POR LADO, tal cual se cargaron. No se duplican.
-//   - Unilateral: los KILOS se pasan a TOTAL (× 2) para que todo el ejercicio
-//     quede en la misma unidad (2026-12-05). Antes la línea mezclaba registros
-//     "por lado" con registros totales del mismo ejercicio (hip thrust 15/lado
-//     → 50 total parecía un salto de 35 kg). Cada serie guarda también kgSide
-//     para mostrar el valor cargado en el detalle.
+//   - Unilateral NO toca los kilos: en la app "unilateral" significa REPS por
+//     lado y el peso es el de la serie tal cual se cargó (así lo pide el
+//     formulario de registro). El 2026-12-05 se probó duplicar los kilos y se
+//     revirtió: inflaba ×2 los ejercicios cargados desde la app (búlgaras 8 kg
+//     → 16).
 //   - Volumen: kilos × reps SOLO de series con kilos reales de este ejercicio.
 //     Nunca con profiles.weight_kg (valor actual sin historia, decisión
-//     2026-08-28). Unilateral cuenta los dos lados (ya viene en los kilos).
+//     2026-08-28). Unilateral cuenta los dos lados (× 2, por las reps).
 // ============================================================
 import { readLogReps, readLogWeights, getEffectiveUnilateral } from '@/features/plans/helpers'
 
@@ -30,21 +30,18 @@ const round1 = (x) => Math.round(x * 10) / 10
 
 /**
  * Series de un registro como pares { reps, kg } (cualquiera puede ser null).
- * Se descartan las series sin ningún dato. En unilaterales `kg` es el TOTAL
- * (los dos lados) y `kgSide` el valor cargado por lado.
+ * Se descartan las series sin ningún dato.
  */
 export function setsOfLog(log) {
   const reps = readLogReps(log)
   const weights = readLogWeights(log)
-  const uni = logIsUnilateral(log)
   const n = Math.max(reps.length, weights.length)
   const out = []
   for (let i = 0; i < n; i++) {
     const r = positive(reps[i])
     const kg = positive(weights[i])
     if (r == null && kg == null) continue
-    if (uni && kg != null) out.push({ reps: r, kg: round1(kg * 2), kgSide: kg })
-    else out.push({ reps: r, kg })
+    out.push({ reps: r, kg })
   }
   return out
 }
@@ -126,8 +123,7 @@ export function progressionPoints(points, hasKg) {
 
 /**
  * Volumen del ejercicio por fecha: Σ reps × kg de las series con kilos reales
- * (en unilaterales los kilos ya vienen en total desde setsOfLog, o sea × 2).
- * Las series sin kilos no suman.
+ * (× 2 si es unilateral: las reps son por lado). Las series sin kilos no suman.
  *
  * @returns {Array<{iso, volume}>} solo fechas con volumen > 0
  */
@@ -135,11 +131,12 @@ export function buildExerciseVolumeSeries(logs) {
   const byDate = new Map()
   for (const l of logs || []) {
     if (!l?.logged_date) continue
+    const mult = logIsUnilateral(l) ? 2 : 1
     let vol = 0
     for (const s of setsOfLog(l)) {
       if (s.reps != null && s.kg != null) vol += s.reps * s.kg
     }
-    if (vol > 0) byDate.set(l.logged_date, (byDate.get(l.logged_date) || 0) + vol)
+    if (vol > 0) byDate.set(l.logged_date, (byDate.get(l.logged_date) || 0) + vol * mult)
   }
   return [...byDate.keys()].sort().map((iso) => ({ iso, volume: Math.round(byDate.get(iso)) }))
 }

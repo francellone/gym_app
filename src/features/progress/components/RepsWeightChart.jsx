@@ -29,10 +29,7 @@ export function SetsTooltip({ active, payload, label, unitShort, unilateral, lan
   const sets = (p.sets || [])
     .map((s) => {
       const r = s.reps != null ? fmt(s.reps, lang) : '—'
-      if (s.kg == null) return r
-      const side =
-        s.kgSide != null ? ` (${fmt(s.kgSide, lang)} kg ${t('progressChart.perSide')})` : ''
-      return `${r} × ${fmt(s.kg, lang)} kg${side}`
+      return s.kg != null ? `${r} × ${fmt(s.kg, lang)} kg` : r
     })
     .join(' · ')
   return (
