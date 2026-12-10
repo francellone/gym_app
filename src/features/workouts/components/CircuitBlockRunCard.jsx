@@ -13,6 +13,7 @@ import {
   PlayCircle,
   MinusCircle,
   History,
+  Repeat,
 } from 'lucide-react'
 import { expandPerSet } from '@/features/plans/prescriptionRead'
 import { isLogDone, isLogSkipped, isLogResolved, SKIP_REASONS } from '../completionRules'
@@ -29,6 +30,8 @@ import {
   getEffectiveUnilateral,
   readLogReps,
   readLogWeights,
+  formatRoundRest,
+  circuitSuggestedMinutes,
 } from '@/features/plans/helpers'
 import { resolvePrescribedWeight } from '@/features/evaluations/oneRm'
 import RPEScale from './RPEScale'
@@ -131,15 +134,12 @@ export default function CircuitBlockRunCard({
   const circuitType = CIRCUIT_TYPES.find((t) => t.key === block.circuit_type)
   const intensity = INTENSITY_LEVELS.find((i) => i.key === block.circuit_intensity)
 
-  const suggestedMinutes =
-    block.circuit_total_minutes ||
-    (block.circuit_type === 'hiit' && block.circuit_rounds && block.circuit_work_seconds
-      ? Math.ceil(
-          ((block.circuit_work_seconds + (block.circuit_rest_seconds || 0)) *
-            block.circuit_rounds) /
-            60
-        )
-      : '')
+  // v91: incluye la pausa entre rondas (una menos que las rondas).
+  const suggestedMinutes = circuitSuggestedMinutes(block)
+  const roundRestText = formatRoundRest(
+    block.circuit_round_rest_seconds,
+    block.circuit_round_rest_unit
+  )
 
   // Estado del form del bloque
   const [form, setForm] = useState({
@@ -589,6 +589,20 @@ export default function CircuitBlockRunCard({
                     work: block.circuit_work_seconds || '—',
                     rest: block.circuit_rest_seconds || '—',
                   })}
+                </div>
+              )}
+              {block.circuit_type === 'free' && block.circuit_rounds && (
+                <div className="flex items-center gap-1 text-xs text-orange-700">
+                  <Repeat size={12} />
+                  {t('workout.rounds', { count: block.circuit_rounds })}
+                </div>
+              )}
+              {block.circuit_round_rest_seconds != null && (
+                <div className="flex items-center gap-1 text-xs text-orange-700">
+                  <Clock size={12} />
+                  {roundRestText
+                    ? t('workout.roundRestLine', { rest: roundRestText })
+                    : t('workout.noRoundRest')}
                 </div>
               )}
               {(block.circuit_type === 'amrap' || block.circuit_type === 'emom') &&

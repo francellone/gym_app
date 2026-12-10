@@ -174,7 +174,8 @@ export default function PlanProgressTab({ planId, assignments }) {
           aerobic_format, aerobic_total_minutes, aerobic_zone, aerobic_intensity,
           aerobic_work_seconds, aerobic_rest_seconds, aerobic_rounds,
           circuit_type, circuit_total_minutes, circuit_rounds, circuit_intensity,
-          circuit_work_seconds, circuit_rest_seconds
+          circuit_work_seconds, circuit_rest_seconds,
+          circuit_round_rest_seconds, circuit_round_rest_unit
         )
       `
       )

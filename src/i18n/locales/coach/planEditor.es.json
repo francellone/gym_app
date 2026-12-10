@@ -362,7 +362,15 @@
     "durationSeconds": "Duración (seg)",
     "weight": "Peso",
     "fromBlock": "{{pct}} (del bloque)",
-    "bodyweightNote": "Sin peso · solo reps"
+    "bodyweightNote": "Sin peso · solo reps",
+    "restBetweenExercises": "Descanso entre ejercicios (s)",
+    "freeStructure": "Estructura del circuito",
+    "freeHint": "Cuántas vueltas y cuánto se pausa al terminar cada una. El resto lo aclarás en las notas del bloque.",
+    "roundRest": "Pausa entre rondas (opcional)",
+    "roundRestUnit": "Unidad de la pausa",
+    "unitMin": "min",
+    "unitSec": "seg",
+    "roundRestHint": "Lo que se descansa al terminar la vuelta, antes de volver al primer ejercicio. Poné 0 si no hay pausa."
   },
   "targetPerson": {
     "planFor": "Plan de",

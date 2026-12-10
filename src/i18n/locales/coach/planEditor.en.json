@@ -362,7 +362,15 @@
     "durationSeconds": "Duration (sec)",
     "weight": "Weight",
     "fromBlock": "{{pct}} (from block)",
-    "bodyweightNote": "No weight · reps only"
+    "bodyweightNote": "No weight · reps only",
+    "restBetweenExercises": "Rest between exercises (s)",
+    "freeStructure": "Circuit structure",
+    "freeHint": "How many rounds and how long to rest after each one. Anything else goes in the block notes.",
+    "roundRest": "Rest between rounds (optional)",
+    "roundRestUnit": "Rest unit",
+    "unitMin": "min",
+    "unitSec": "sec",
+    "roundRestHint": "Rest after finishing a round, before starting the first exercise again. Enter 0 if there is no rest."
   },
   "targetPerson": {
     "planFor": "Plan for",

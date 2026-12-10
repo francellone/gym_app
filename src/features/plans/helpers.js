@@ -934,6 +934,10 @@ export function emptyCircuitBlock(section, order = 0) {
     circuit_total_minutes: '',
     circuit_intensity: 'moderate',
     default_pct_1rm: '', // "todo el circuito al X%": lo heredan los ejercicios
+    // v91: pausa entre rondas (HIIT y Libre). El valor va en la unidad que
+    // eligió la coach; a la base se guarda en segundos.
+    circuit_round_rest_value: '',
+    circuit_round_rest_unit: 'min',
   }
 }
 
@@ -1012,6 +1016,11 @@ export function dbBlockToUI(block, exercisesDb = []) {
       block.circuit_total_minutes != null ? String(block.circuit_total_minutes) : '',
     circuit_intensity: block.circuit_intensity || 'moderate',
     default_pct_1rm: block.default_pct_1rm != null ? String(block.default_pct_1rm) : '',
+    circuit_round_rest_unit: block.circuit_round_rest_unit || 'min',
+    circuit_round_rest_value: roundRestSecondsToValue(
+      block.circuit_round_rest_seconds,
+      block.circuit_round_rest_unit || 'min'
+    ),
     exercises,
   }
 }
@@ -1042,6 +1051,8 @@ export function uiBlockToDB(block, planId, index) {
     circuit_total_minutes: null,
     circuit_intensity: null,
     default_pct_1rm: null,
+    circuit_round_rest_seconds: null,
+    circuit_round_rest_unit: null,
   }
 
   if (block.block_type === 'aerobic') {
@@ -1078,14 +1089,77 @@ export function uiBlockToDB(block, planId, index) {
         ? parseInt(block.circuit_rest_seconds)
         : null
       base.circuit_rounds = block.circuit_rounds ? parseInt(block.circuit_rounds) : null
+    } else if (block.circuit_type === 'free') {
+      base.circuit_rounds = block.circuit_rounds ? parseInt(block.circuit_rounds) : null
     } else if (block.circuit_type === 'amrap' || block.circuit_type === 'emom') {
       base.circuit_total_minutes = block.circuit_total_minutes
         ? parseInt(block.circuit_total_minutes)
         : null
     }
+    // v91: la pausa entre rondas solo existe en HIIT y Libre.
+    if (CIRCUIT_TYPES_WITH_ROUND_REST.includes(block.circuit_type)) {
+      const unit = block.circuit_round_rest_unit === 'sec' ? 'sec' : 'min'
+      const seconds = roundRestValueToSeconds(block.circuit_round_rest_value, unit)
+      base.circuit_round_rest_seconds = seconds
+      base.circuit_round_rest_unit = seconds != null ? unit : null
+    }
   }
 
   return base
+}
+
+// ============================================================
+// Pausa entre rondas del circuito (v91)
+// ------------------------------------------------------------
+// En la base va SIEMPRE en segundos (circuit_round_rest_seconds); la unidad
+// (circuit_round_rest_unit: 'min' | 'sec') es solo cómo la escribió la coach,
+// para mostrarla igual y reabrir el editor como la dejó. 0 = "sin pausa"
+// dicho explícitamente; null = no cargada.
+// ============================================================
+export const CIRCUIT_TYPES_WITH_ROUND_REST = ['hiit', 'free']
+export const ROUND_REST_MAX_SECONDS = 3600
+
+// '1,5' / '1.5' en min → 90 · '45' en sec → 45 · '' → null
+export function roundRestValueToSeconds(value, unit = 'min') {
+  if (value === '' || value == null) return null
+  const n = Number(String(value).replace(',', '.'))
+  if (!Number.isFinite(n) || n < 0) return null
+  const seconds = Math.round(unit === 'sec' ? n : n * 60)
+  return Math.min(seconds, ROUND_REST_MAX_SECONDS)
+}
+
+// 90 s en min → '1.5' · 90 en sec → '90' · null → ''
+export function roundRestSecondsToValue(seconds, unit = 'min') {
+  if (seconds == null || seconds === '') return ''
+  const s = Number(seconds)
+  if (!Number.isFinite(s)) return ''
+  if (unit === 'sec') return String(s)
+  return String(Math.round((s / 60) * 100) / 100)
+}
+
+// Texto corto de la pausa: "1 min" · "1 min 30 s" · "45 s". 0 → null (el
+// "sin pausa" lo resuelve quien muestra, porque necesita su propia frase).
+export function formatRoundRest(seconds, unit = 'min') {
+  if (seconds == null || seconds === '') return null
+  const s = Number(seconds)
+  if (!Number.isFinite(s) || s <= 0) return null
+  if (unit === 'sec' || s < 60) return `${s} s`
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  return r ? `${m} min ${r} s` : `${m} min`
+}
+
+// Minutos sugeridos de un circuito HIIT: (trabajo + descanso) × rondas, más
+// la pausa entre rondas (una menos que las rondas). '' si no alcanza el dato.
+export function circuitSuggestedMinutes(block) {
+  if (!block) return ''
+  if (block.circuit_total_minutes) return block.circuit_total_minutes
+  if (block.circuit_type !== 'hiit' || !block.circuit_rounds || !block.circuit_work_seconds)
+    return ''
+  const rounds = Number(block.circuit_rounds)
+  const perRound = Number(block.circuit_work_seconds) + Number(block.circuit_rest_seconds || 0)
+  const pauses = Number(block.circuit_round_rest_seconds || 0) * Math.max(rounds - 1, 0)
+  return Math.ceil((perRound * rounds + pauses) / 60)
 }
 
 // ============================================================

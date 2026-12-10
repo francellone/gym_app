@@ -11,6 +11,7 @@ import {
   emptyCircuitExercise,
   getEffectiveWeightMode,
   getEffectivePct1rm,
+  CIRCUIT_TYPES_WITH_ROUND_REST,
 } from '../../helpers'
 import ExercisePicker from '@/features/exercises/components/ExercisePicker'
 import { useExerciseCatalog } from '@/features/exercises/ExerciseCatalogContext'
@@ -91,7 +92,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
           <p className="text-xs font-semibold text-orange-700">
             {t('coach.planEditor.circuitBlock.hiitStructure')}
           </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 items-end">
             <div>
               <label className="text-[11px] text-gray-500 mb-0.5 block">
                 {t('coach.planEditor.aerobicBlock.workSeconds')}
@@ -107,7 +108,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
             </div>
             <div>
               <label className="text-[11px] text-gray-500 mb-0.5 block">
-                {t('coach.planEditor.aerobicBlock.restSeconds')}
+                {t('coach.planEditor.circuitBlock.restBetweenExercises')}
               </label>
               <input
                 type="number"
@@ -132,6 +133,34 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
               />
             </div>
           </div>
+          <RoundRestField block={block} onUpdate={onUpdate} />
+        </div>
+      )}
+
+      {circuitType === 'free' && (
+        <div className="bg-orange-50 rounded-xl p-3 space-y-2">
+          <p className="text-xs font-semibold text-orange-700">
+            {t('coach.planEditor.circuitBlock.freeStructure')}
+          </p>
+          <div className="grid grid-cols-3 gap-2 items-end">
+            <div>
+              <label className="text-[11px] text-gray-500 mb-0.5 block">
+                {t('coach.planEditor.aerobicBlock.rounds')}
+              </label>
+              <input
+                type="number"
+                min="0"
+                className="input text-sm"
+                placeholder="4"
+                value={block.circuit_rounds || ''}
+                onChange={(e) => onUpdate({ circuit_rounds: e.target.value })}
+              />
+            </div>
+          </div>
+          <RoundRestField block={block} onUpdate={onUpdate} />
+          <p className="text-[11px] text-gray-500 leading-snug">
+            {t('coach.planEditor.circuitBlock.freeHint')}
+          </p>
         </div>
       )}
 
@@ -457,6 +486,61 @@ function CircuitExerciseRow({ ex, index, total, blockDefaultPct, onUpdate, onRem
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * v91 — Pausa entre rondas (HIIT y Libre). La coach la escribe en minutos
+ * (por defecto) o en segundos; a la base va en segundos (ver uiBlockToDB).
+ * Cambiar de unidad convierte el número para que la pausa no cambie.
+ */
+function RoundRestField({ block, onUpdate }) {
+  const { t } = useTranslation()
+  if (!CIRCUIT_TYPES_WITH_ROUND_REST.includes(block.circuit_type || 'hiit')) return null
+  const unit = block.circuit_round_rest_unit === 'sec' ? 'sec' : 'min'
+  const value = block.circuit_round_rest_value ?? ''
+
+  function changeUnit(next) {
+    if (next === unit) return
+    const n = Number(String(value).replace(',', '.'))
+    let converted = value
+    if (value !== '' && Number.isFinite(n)) {
+      converted =
+        next === 'sec' ? String(Math.round(n * 60)) : String(Math.round((n / 60) * 100) / 100)
+    }
+    onUpdate({ circuit_round_rest_unit: next, circuit_round_rest_value: converted })
+  }
+
+  return (
+    <div>
+      <label className="text-[11px] text-gray-500 mb-0.5 block">
+        {t('coach.planEditor.circuitBlock.roundRest')}
+      </label>
+      <div className="flex gap-2">
+        <input
+          type="number"
+          min="0"
+          step={unit === 'min' ? '0.5' : '5'}
+          inputMode="decimal"
+          className="input text-sm flex-1 min-w-0"
+          placeholder={unit === 'min' ? '1' : '60'}
+          value={value}
+          onChange={(e) => onUpdate({ circuit_round_rest_value: e.target.value })}
+        />
+        <select
+          className="input text-sm w-auto shrink-0"
+          aria-label={t('coach.planEditor.circuitBlock.roundRestUnit')}
+          value={unit}
+          onChange={(e) => changeUnit(e.target.value)}
+        >
+          <option value="min">{t('coach.planEditor.circuitBlock.unitMin')}</option>
+          <option value="sec">{t('coach.planEditor.circuitBlock.unitSec')}</option>
+        </select>
+      </div>
+      <p className="text-[11px] text-gray-500 mt-1 leading-snug">
+        {t('coach.planEditor.circuitBlock.roundRestHint')}
+      </p>
     </div>
   )
 }

@@ -15,6 +15,7 @@ import {
   CIRCUIT_TYPES,
   INTENSITY_LEVELS,
   blockTypeLabel,
+  formatRoundRest,
 } from '@/features/plans/helpers'
 
 const labelOf = (list, key) => list.find((x) => x.key === key)?.label || null
@@ -57,6 +58,15 @@ export function blockPrescriptionSummary(block, t) {
     if (block.circuit_total_minutes) parts.push(`${block.circuit_total_minutes} min`)
     if (block.circuit_work_seconds && block.circuit_rest_seconds)
       parts.push(`${block.circuit_work_seconds}"/${block.circuit_rest_seconds}"`)
+    // v91: pausa entre rondas ("pausa 1 min" / "sin pausa")
+    if (block.circuit_round_rest_seconds != null) {
+      const rest = formatRoundRest(block.circuit_round_rest_seconds, block.circuit_round_rest_unit)
+      parts.push(
+        rest
+          ? tr(t, 'coach.students.blocks.roundRest', `pausa ${rest}`, { rest })
+          : tr(t, 'coach.students.blocks.noRoundRest', 'sin pausa')
+      )
+    }
     const int = labelOfT(INTENSITY_LEVELS, block.circuit_intensity, t, 'workout.intensity')
     if (int) parts.push(int)
   }

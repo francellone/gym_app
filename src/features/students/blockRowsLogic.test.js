@@ -40,6 +40,20 @@ describe('blockPrescriptionSummary', () => {
   it('circuito: tipo, rondas, minutos e intensidad', () => {
     expect(blockPrescriptionSummary(circuit)).toBe('AMRAP · 4 rondas · 12 min · Intenso')
   })
+
+  it('circuito con pausa entre rondas (v91)', () => {
+    const free = {
+      block_type: 'circuit',
+      circuit_type: 'free',
+      circuit_rounds: 4,
+      circuit_round_rest_seconds: 60,
+      circuit_round_rest_unit: 'min',
+    }
+    expect(blockPrescriptionSummary(free)).toBe('Libre · 4 rondas · pausa 1 min')
+    expect(blockPrescriptionSummary({ ...free, circuit_round_rest_seconds: 0 })).toBe(
+      'Libre · 4 rondas · sin pausa'
+    )
+  })
 })
 
 describe('blockRowName', () => {

@@ -65,7 +65,9 @@
     "block": "Bloque",
     "rounds_one": "{{count}} ronda",
     "rounds_other": "{{count}} rondas",
-    "filterAll": "Todos"
+    "filterAll": "Todos",
+    "roundRest": "pausa {{rest}}",
+    "noRoundRest": "sin pausa"
   },
   "paymentStatus": {
     "overdue": "Pago vencido",

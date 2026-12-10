@@ -31,6 +31,7 @@ import {
   AEROBIC_INTERVAL_FORMATS,
   AEROBIC_ZONES,
   CIRCUIT_TYPES,
+  formatRoundRest,
   INTENSITY_LEVELS,
   groupExercisesIntoBlocks,
 } from '../helpers'
@@ -653,6 +654,26 @@ function CircuitBlockSummary({ block }) {
             <Clock size={12} className="text-orange-600" />
             <span>
               <strong>{block.circuit_total_minutes}</strong> min
+            </span>
+          </div>
+        )}
+        {block.circuit_round_rest_seconds != null && (
+          <div className="flex items-center gap-1.5 bg-white/60 rounded-lg px-2 py-1.5">
+            <span className="text-orange-600 text-xs">⏸</span>
+            <span>
+              {block.circuit_round_rest_seconds > 0 ? (
+                <>
+                  {t('coach.plans.detail.roundRest')}{' '}
+                  <strong>
+                    {formatRoundRest(
+                      block.circuit_round_rest_seconds,
+                      block.circuit_round_rest_unit
+                    )}
+                  </strong>
+                </>
+              ) : (
+                t('workout.noRoundRest')
+              )}
             </span>
           </div>
         )}

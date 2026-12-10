@@ -297,6 +297,8 @@
     "rounds_other": "{{count}} rondas",
     "circuit": "Circuito",
     "workRestIntervals": "{{rounds}}× ({{work}}s trabajo / {{rest}}s descanso)",
+    "roundRestLine": "Pausa entre rondas: {{rest}}",
+    "noRoundRest": "Sin pausa entre rondas",
     "exercisesTitle": "Ejercicios",
     "actualReps": "Reps reales",
     "secondsShort": "{{value}} seg",
