@@ -149,7 +149,9 @@ export function CheckinWeekGridView({
       ) : shown.length === 0 ? (
         <p className="text-sm text-texto2 py-6">{t('checkin.grid.emptyFilter')}</p>
       ) : (
-        <div ref={scrollRef} className="card !p-0 overflow-x-auto">
+        <div ref={scrollRef} className="card !p-0 overflow-x-auto relative">
+          {/* relative: los textos solo para lectores de pantalla (sr-only) son
+              absolutos; sin esto se escapan del scroll y ensanchan toda la página. */}
           {/* Ancho según la cantidad de preguntas: en el celular la tabla se
               desliza de costado en vez de apretar las columnas. */}
           <table className="w-full text-sm" style={{ minWidth: 360 + columns.length * 132 }}>
