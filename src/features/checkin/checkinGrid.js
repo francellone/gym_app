@@ -263,6 +263,29 @@ export function latestWeekWithData(history, today = new Date()) {
   return weeks.length ? weeks[weeks.length - 1] : null
 }
 
+// El envío general sale el sábado a las 17 h. Antes de eso, la semana en
+// curso solo tiene a quienes ya completaron sus días.
+const SEND_DAY = 6 // sábado
+const SEND_HOUR = 17
+
+/**
+ * Semana con la que abre la tabla. De lunes a sábado a la tarde es la semana
+ * anterior, que es la última con el envío completo; después, la que corre.
+ * (2026-12-23: con datos reales abría en la semana en curso, que tenía una
+ * sola fila porque una persona había cerrado sus días el lunes.)
+ */
+export function defaultWeek(history, now = new Date()) {
+  const current = weekStartOf(now)
+  const day = now.getDay()
+  const sent = day === 0 || (day === SEND_DAY && now.getHours() >= SEND_HOUR)
+  const limit = sent ? current : shiftWeek(current, -1)
+  const weeks = [...new Set((history || []).map((a) => String(a.period_start).slice(0, 10)))].sort()
+  const upTo = weeks.filter((w) => w <= limit)
+  if (upTo.length) return upTo[upTo.length - 1]
+  // Sin semanas anteriores (coach que recién empieza): la que haya.
+  return latestWeekWithData(history, now)
+}
+
 export function filterRows(rows, filter) {
   if (filter === 'pain') return rows.filter((r) => r.hasPain)
   if (filter === 'unanswered') return rows.filter((r) => r.state !== 'answered')

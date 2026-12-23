@@ -2,13 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchAllRows } from '@/lib/fetchAllRows'
 import { AUTO_TRIGGERS } from '../checkin'
-import {
-  buildWeekRows,
-  latestWeekWithData,
-  shiftWeek,
-  summarizeWeek,
-  weekStartOf,
-} from '../checkinGrid'
+import { buildWeekRows, defaultWeek, shiftWeek, summarizeWeek, weekStartOf } from '../checkinGrid'
 
 // Semanas hacia atrás que se traen junto con la elegida: alcanzan para decir
 // "lleva N semanas sin responder" sin una consulta por persona.
@@ -17,7 +11,7 @@ const HISTORY_WEEKS = 4
 /**
  * Check-ins automáticos de la coach para una semana.
  * @param {string|null} coachId
- * @param {string|null} week  lunes 'YYYY-MM-DD'; null = la última con envíos
+ * @param {string|null} week  lunes 'YYYY-MM-DD'; null = la última con el envío completo
  */
 export default function useCheckinWeek(coachId, week = null, lang) {
   const [state, setState] = useState({
@@ -48,7 +42,7 @@ export default function useCheckinWeek(coachId, week = null, lang) {
             .order('id', { ascending: true })
             .range(from, to)
         )
-        const shown = week || latestWeekWithData(history) || anchor
+        const shown = week || defaultWeek(history) || anchor
         const ids = history
           .filter((a) => String(a.period_start).slice(0, 10) === shown && a.status === 'completed')
           .map((a) => a.id)
@@ -99,7 +93,7 @@ export default function useCheckinWeek(coachId, week = null, lang) {
   }, [])
 
   return useMemo(() => {
-    const shownWeek = week || latestWeekWithData(state.history) || anchor
+    const shownWeek = week || defaultWeek(state.history) || anchor
     const { columns, rows } = buildWeekRows(
       state.history,
       state.submissions,

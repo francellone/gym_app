@@ -6,7 +6,7 @@
  * La lógica vive en ../checkinGrid.js; los datos, en useCheckinWeek.
  */
 
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -60,6 +60,17 @@ export function CheckinWeekGridView({
   const [filter, setFilter] = useState('all')
   const [openId, setOpenId] = useState(null)
   const thisWeek = weekStartOf()
+  // Ancho visible de la tabla: el detalle de una fila lo usa para leerse
+  // entero aunque la tabla sea más ancha y se deslice de costado.
+  const scrollRef = useRef(null)
+  const [visibleWidth, setVisibleWidth] = useState(null)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(() => setVisibleWidth(el.clientWidth))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [loading, rows.length])
   const shown = filterRows(rows, filter)
 
   return (
@@ -138,11 +149,13 @@ export function CheckinWeekGridView({
       ) : shown.length === 0 ? (
         <p className="text-sm text-texto2 py-6">{t('checkin.grid.emptyFilter')}</p>
       ) : (
-        <div className="card !p-0 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+        <div ref={scrollRef} className="card !p-0 overflow-x-auto">
+          {/* Ancho según la cantidad de preguntas: en el celular la tabla se
+              desliza de costado en vez de apretar las columnas. */}
+          <table className="w-full text-sm" style={{ minWidth: 360 + columns.length * 132 }}>
             <thead>
               <tr className="text-left text-xs text-texto2">
-                <th scope="col" className="font-medium px-4 py-3">
+                <th scope="col" className="font-medium px-4 py-3 sticky left-0 z-[1] bg-white">
                   {t('checkin.grid.colPerson')}
                 </th>
                 <th scope="col" className="font-medium px-3 py-3">
@@ -166,7 +179,10 @@ export function CheckinWeekGridView({
                 return (
                   <Fragment key={r.assignmentId}>
                     <tr className={`border-t border-linea ${open ? 'bg-durazno-50' : ''}`}>
-                      <th scope="row" className="px-4 py-3 text-left font-bold text-tinta">
+                      <th
+                        scope="row"
+                        className={`px-4 py-3 text-left font-bold text-tinta sticky left-0 z-[1] ${open ? 'bg-durazno-50' : 'bg-white'}`}
+                      >
                         <span className="flex items-center gap-2.5">
                           <span className="w-8 h-8 rounded-full bg-durazno-100 text-primary-700 text-xs font-bold grid place-items-center flex-shrink-0 overflow-hidden">
                             <AvatarImage path={r.avatarUrl} alt="">
@@ -210,7 +226,12 @@ export function CheckinWeekGridView({
                     {open && (
                       <tr className="bg-durazno-50">
                         <td colSpan={columns.length + 3} className="px-4 pb-4">
-                          <Detail row={r} coachId={coachId} onNoteSaved={setNote} />
+                          <Detail
+                            row={r}
+                            coachId={coachId}
+                            onNoteSaved={setNote}
+                            width={visibleWidth}
+                          />
                         </td>
                       </tr>
                     )}
@@ -240,20 +261,20 @@ function StateBadge({ row }) {
   const { t } = useTranslation()
   if (row.state === 'answered') {
     return (
-      <span className="badge pill-ok">
+      <span className="badge pill-ok whitespace-nowrap">
         {row.isPlanEnd ? t('checkin.grid.state.answeredPlanEnd') : t('checkin.grid.state.answered')}
       </span>
     )
   }
   if (row.streak >= 2) {
     return (
-      <span className="badge pill-bad">
+      <span className="badge pill-bad whitespace-nowrap">
         {t('checkin.grid.state.streak', { count: row.streak })}
       </span>
     )
   }
   return (
-    <span className="badge pill-neutral">
+    <span className="badge pill-neutral whitespace-nowrap">
       {row.state === 'expired' ? t('checkin.grid.state.expired') : t('checkin.grid.state.pending')}
     </span>
   )
@@ -272,7 +293,7 @@ function Cell({ col, cell, row }) {
     const yes = isYes(value)
     if (tone === 'bad') {
       return (
-        <span className="badge pill-bad font-bold">
+        <span className="badge pill-bad font-bold !rounded-lg">
           {row.painDetail
             ? t('checkin.grid.yesWith', { detail: row.painDetail.slice(0, 40) })
             : t('common.yes')}
@@ -283,19 +304,21 @@ function Cell({ col, cell, row }) {
   }
   if (col.type === 'scale') {
     return (
-      <span className={`badge ${PILL[tone]} font-bold tabular-nums`}>
+      <span className={`badge ${PILL[tone]} font-bold tabular-nums whitespace-nowrap`}>
         {t('checkin.grid.scaleOf', { value, max: col.question?.max ?? 5 })}
       </span>
     )
   }
   const text = Array.isArray(value) ? value.join(', ') : String(value)
-  return <span className={`badge ${PILL[tone]}`}>{text}</span>
+  return <span className={`badge ${PILL[tone]} !rounded-lg`}>{text}</span>
 }
 
-function Detail({ row, coachId, onNoteSaved }) {
+function Detail({ row, coachId, onNoteSaved, width }) {
   const { t, i18n } = useTranslation()
   return (
-    <div className="space-y-3">
+    // Pegado a la izquierda y del ancho visible: la tabla se desliza de
+    // costado, pero el detalle se lee sin deslizar.
+    <div className="sticky left-4 space-y-3" style={{ width: width ? width - 32 : '100%' }}>
       {row.state !== 'answered' ? null : row.texts.length === 0 ? (
         <p className="text-sm text-texto2">{t('checkin.grid.noTexts')}</p>
       ) : (

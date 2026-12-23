@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   buildWeekRows,
+  defaultWeek,
   filterRows,
   gridColumns,
   isPainQuestion,
@@ -74,6 +75,30 @@ describe('semanas', () => {
     ]
     expect(latestWeekWithData(h, new Date(2026, 11, 23))).toBe('2026-12-14')
     expect(latestWeekWithData([], new Date(2026, 11, 23))).toBeNull()
+  })
+})
+
+describe('defaultWeek', () => {
+  const h = [
+    { period_start: '2026-12-07' },
+    { period_start: '2026-12-14' },
+    { period_start: '2026-12-21' }, // alguien cerró sus días el lunes
+  ]
+  it('de lunes a sábado a la tarde abre en la semana anterior', () => {
+    expect(defaultWeek(h, new Date(2026, 11, 23, 18, 0))).toBe('2026-12-14') // miércoles
+    expect(defaultWeek(h, new Date(2026, 11, 26, 16, 59))).toBe('2026-12-14') // sábado 16:59
+  })
+  it('desde el sábado a las 17 h abre en la semana que corre', () => {
+    expect(defaultWeek(h, new Date(2026, 11, 26, 17, 0))).toBe('2026-12-21')
+    expect(defaultWeek(h, new Date(2026, 11, 27, 10, 0))).toBe('2026-12-21') // domingo
+  })
+  it('si la semana anterior no tuvo envíos, va a la última que sí', () => {
+    const gap = [{ period_start: '2026-12-07' }, { period_start: '2026-12-21' }]
+    expect(defaultWeek(gap, new Date(2026, 11, 23))).toBe('2026-12-07')
+  })
+  it('coach que recién empieza: la única semana que hay', () => {
+    expect(defaultWeek([{ period_start: '2026-12-21' }], new Date(2026, 11, 23))).toBe('2026-12-21')
+    expect(defaultWeek([], new Date(2026, 11, 23))).toBeNull()
   })
 })
 
