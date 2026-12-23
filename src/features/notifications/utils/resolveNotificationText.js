@@ -20,7 +20,8 @@
  * `plan_type`).
  *
  * NOTA (v82): el aviso al celular lo arma la edge function `send-push`. Para
- * los tipos que le suenan a quien entrena (coach_comment, plan_assigned) usa
+ * los tipos que le suenan a quien entrena (coach_comment, plan_assigned,
+ * checkin_ready) usa
  * una copia de estos textos (supabase/functions/send-push/push-texts.json);
  * pushTexts.parity.test.js falla si esa copia se desalinea de los locales.
  */
@@ -35,6 +36,7 @@ const STUDENT_TYPES = new Set([
   'plan_updated',
   'plan_expiring',
   'weekly_summary',
+  'checkin_ready',
 ])
 
 function safeDate(value, pattern) {
@@ -118,6 +120,12 @@ export function resolveNotificationText(notification, t) {
         body: t(k('body'), { sessions, rpe, weekStart, weekEnd }),
       }
     }
+
+    case 'checkin_ready':
+      // v92: el check-in semanal o el formulario de fin de plan salieron.
+      return data.trigger_type === 'auto_plan_end'
+        ? { title: t(k('titlePlanEnd')), body: t(k('bodyPlanEnd')) }
+        : { title: t(k('title')), body: t(k('body')) }
 
     default:
       return fallback

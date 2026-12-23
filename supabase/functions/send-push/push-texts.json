@@ -5,6 +5,12 @@
       "title": "¡Nuevo plan asignado!",
       "body": "Tu coach te asignó el plan \"{{planTitle}}\".",
       "bodyNoTitle": "Tu coach te asignó un plan nuevo."
+    },
+    "checkin_ready": {
+      "title": "Tu check-in de la semana está listo",
+      "body": "Te lleva un minuto.",
+      "titlePlanEnd": "Tu formulario de fin de plan está listo",
+      "bodyPlanEnd": "Contale a tu coach cómo te fue con este plan."
     }
   },
   "en": {
@@ -13,6 +19,12 @@
       "title": "New plan assigned!",
       "body": "Your coach assigned you the plan \"{{planTitle}}\".",
       "bodyNoTitle": "Your coach assigned you a new plan."
+    },
+    "checkin_ready": {
+      "title": "Your weekly check-in is ready",
+      "body": "It takes one minute.",
+      "titlePlanEnd": "Your end-of-plan form is ready",
+      "bodyPlanEnd": "Tell your coach how this plan went."
     }
   }
 }

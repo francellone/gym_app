@@ -22,7 +22,8 @@
  *
  * Qué avisos suenan lo decide la base (public.fn_push_policy), no esta función.
  *
- * Idioma (v82): los avisos a quien entrena salen en el idioma de su perfil.
+ * Idioma (v82, v92 suma checkin_ready): los avisos a quien entrena salen en
+ * el idioma de su perfil.
  * Los textos viven en ./push-texts.json y son copia de `notifications.types.*`
  * de los locales del front; un test del repo (pushTexts.parity.test.js) falla
  * si se desalinean. El resto de los tipos sale con el texto de la tabla.
@@ -130,7 +131,13 @@ async function sendTo(sub: Sub, payload: Record<string, unknown>): Promise<boole
 }
 
 type Lang = 'es' | 'en'
-type TypeTexts = { title: string; body?: string; bodyNoTitle?: string }
+type TypeTexts = {
+  title: string
+  body?: string
+  bodyNoTitle?: string
+  titlePlanEnd?: string
+  bodyPlanEnd?: string
+}
 const TEXTS = pushTexts as Record<Lang, Record<string, TypeTexts>>
 
 /** Título y cuerpo en el idioma de quien lo recibe (misma regla que la campana). */
@@ -144,6 +151,12 @@ function textFor(n: Notif, lang: Lang, planTitle: string | null) {
       title: t.title,
       body: planTitle ? t.body!.replace('{{planTitle}}', planTitle) : t.bodyNoTitle!,
     }
+  }
+  // v92: check-in semanal o formulario de fin de plan listos para responder.
+  if (n.type === 'checkin_ready') {
+    return n.data?.trigger_type === 'auto_plan_end'
+      ? { title: t.titlePlanEnd!, body: t.bodyPlanEnd! }
+      : { title: t.title, body: t.body! }
   }
   return { title: t.title, body: n.body ?? '' }
 }

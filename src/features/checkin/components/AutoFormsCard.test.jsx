@@ -76,6 +76,30 @@ describe('AutoFormsCard', () => {
     expect(await screen.findByText(/tiene 6 preguntas/i)).toBeInTheDocument()
   })
 
+  it('no deja elegir como check-in una plantilla que pasa el límite', async () => {
+    supabaseMock._chain.maybeSingle.mockResolvedValueOnce({ data: null, error: null })
+    render(<AutoFormsCard coachId="c1" templates={TEMPLATES} />)
+    const weekly = screen.getByLabelText(/check-in semanal/i)
+    await waitFor(() => expect(weekly).not.toBeDisabled())
+    await userEvent.selectOptions(weekly, 't-largo')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/tiene 6 preguntas/i)
+    expect(supabaseMock._chain.upsert).not.toHaveBeenCalled()
+    expect(weekly).toHaveValue('anchor')
+  })
+
+  it('una plantilla dentro del límite se guarda como check-in', async () => {
+    supabaseMock._chain.maybeSingle.mockResolvedValueOnce({ data: null, error: null })
+    render(<AutoFormsCard coachId="c1" templates={TEMPLATES} />)
+    const weekly = screen.getByLabelText(/check-in semanal/i)
+    await waitFor(() => expect(weekly).not.toBeDisabled())
+    await userEvent.selectOptions(weekly, 't-corto')
+    expect(supabaseMock._chain.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ weekly_template_id: 't-corto' }),
+      { onConflict: 'coach_id' }
+    )
+  })
+
   it('si no se pudo guardar lo dice', async () => {
     supabaseMock._chain.maybeSingle.mockResolvedValueOnce({ data: null, error: null })
     supabaseMock._chain.then.mockImplementationOnce((resolve) =>

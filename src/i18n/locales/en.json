@@ -1017,6 +1017,12 @@
         "body": "Your coach assigned you the plan \"{{planTitle}}\".",
         "bodyNoTitle": "Your coach assigned you a new plan."
       },
+      "checkin_ready": {
+        "title": "Your weekly check-in is ready",
+        "body": "It takes one minute.",
+        "titlePlanEnd": "Your end-of-plan form is ready",
+        "bodyPlanEnd": "Tell your coach how this plan went."
+      },
       "plan_updated": {
         "title": "Your coach updated your plan",
         "body": "There are changes in \"{{planTitle}}\". Check it out when you can.",
@@ -1747,8 +1753,10 @@
       "weeklyOff": "Don't send check-ins",
       "weeklyHint": "It goes out when the person completes their days for the week, or on Saturday at 5 pm in their time zone. In the plan's last week, the plan wrap-up goes out instead.",
       "anchorNote": "The fixed question \"How did you feel this week?\" (1 to 5) always comes first, with an optional comment at the end.",
-      "tooMany_one": "This template has {{count}} question. To keep it to one minute, use up to {{max}}.",
-      "tooMany_other": "This template has {{count}} questions. To keep it to one minute, use up to {{max}}.",
+      "tooMany_one": "This template has {{count}} question and the check-in allows up to {{max}}, besides the fixed one. Trim it to use it.",
+      "tooMany_other": "This template has {{count}} questions and the check-in allows up to {{max}}, besides the fixed one. Trim it to use it.",
+      "limitHint": "It allows up to {{max}} of your own questions, besides the fixed one and the comment. That keeps it to one minute.",
+      "builderLimit": "This form is your weekly check-in and allows up to {{max}} questions. It has {{count}}: remove some to save.",
       "planEndLabel": "Plan wrap-up form",
       "planEndNone": "Don't send",
       "planEndHint": "It arrives in the last week of each plan. If you send a different wrap-up by hand for a plan, the automatic one doesn't go out.",

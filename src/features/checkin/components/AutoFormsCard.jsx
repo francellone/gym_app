@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CalendarClock, Lock } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { countTemplateQuestions, WEEKLY_MAX_EXTRA_QUESTIONS } from '../checkin'
+import { countTemplateQuestions, exceedsWeeklyLimit, WEEKLY_MAX_EXTRA_QUESTIONS } from '../checkin'
 
 const ANCHOR_ONLY = 'anchor'
 const OFF = 'off'
@@ -38,6 +38,8 @@ export default function AutoFormsCard({ coachId, templates = [] }) {
   const [weekly, setWeekly] = useState(ANCHOR_ONLY)
   const [planEnd, setPlanEnd] = useState(NONE)
   const [state, setState] = useState('loading') // loading | idle | saving | saved | error
+  // v92: plantilla que se quiso elegir y no entra en el límite del check-in.
+  const [rejected, setRejected] = useState(null)
 
   useEffect(() => {
     if (!coachId) return undefined
@@ -68,6 +70,18 @@ export default function AutoFormsCard({ coachId, templates = [] }) {
     setState(error ? 'error' : 'saved')
   }
 
+  // v92: el límite es firme. Una plantilla que lo pasa no se guarda como
+  // check-in: se le dice a la coach cuántas preguntas tiene y queda lo anterior.
+  function chooseWeekly(value) {
+    const tpl = templates.find((x) => x.id === value)
+    if (tpl && exceedsWeeklyLimit(tpl.config)) {
+      setRejected({ count: countTemplateQuestions(tpl.config) })
+      return
+    }
+    setRejected(null)
+    save(value, planEnd)
+  }
+
   const weeklyTemplate = templates.find((tpl) => tpl.id === weekly)
   const extra = weeklyTemplate ? countTemplateQuestions(weeklyTemplate.config) : 0
   const disabled = state === 'loading' || state === 'saving'
@@ -93,7 +107,7 @@ export default function AutoFormsCard({ coachId, templates = [] }) {
           className="input"
           value={weekly}
           disabled={disabled}
-          onChange={(e) => save(e.target.value, planEnd)}
+          onChange={(e) => chooseWeekly(e.target.value)}
         >
           <option value={ANCHOR_ONLY}>{t('checkin.config.anchorOnly')}</option>
           {templates.map((tpl) => (
@@ -110,7 +124,20 @@ export default function AutoFormsCard({ coachId, templates = [] }) {
             {t('checkin.config.anchorNote')}
           </p>
         )}
-        {weeklyTemplate && extra > WEEKLY_MAX_EXTRA_QUESTIONS && (
+        {weekly !== OFF && (
+          <p className="text-xs text-texto2">
+            {t('checkin.config.limitHint', { max: WEEKLY_MAX_EXTRA_QUESTIONS })}
+          </p>
+        )}
+        {rejected && (
+          <p role="alert" className="text-xs text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5">
+            {t('checkin.config.tooMany', {
+              count: rejected.count,
+              max: WEEKLY_MAX_EXTRA_QUESTIONS,
+            })}
+          </p>
+        )}
+        {!rejected && weeklyTemplate && extra > WEEKLY_MAX_EXTRA_QUESTIONS && (
           <p role="status" className="text-xs text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5">
             {t('checkin.config.tooMany', { count: extra, max: WEEKLY_MAX_EXTRA_QUESTIONS })}
           </p>

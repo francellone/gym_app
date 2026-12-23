@@ -33,6 +33,20 @@ describe('resolveNotificationText — es', () => {
     expect(r.body).toBe('Tu coach te asignó el plan "Fuerza 3x".')
   })
 
+  it('checkin_ready: check-in semanal y fin de plan (v92)', () => {
+    const weekly = resolveNotificationText(
+      notif('checkin_ready', { trigger_type: 'auto_weekly' }),
+      t
+    )
+    expect(weekly.title).toBe('Tu check-in de la semana está listo')
+    expect(weekly.body).toBe('Te lleva un minuto.')
+    const end = resolveNotificationText(
+      notif('checkin_ready', { trigger_type: 'auto_plan_end' }),
+      t
+    )
+    expect(end.title).toBe('Tu formulario de fin de plan está listo')
+  })
+
   it('plan_assigned sin plan_title → bodyNoTitle', () => {
     const r = resolveNotificationText(notif('plan_assigned', { plan_id: 'x' }), t)
     expect(r.body).toBe('Tu coach te asignó un plan nuevo.')

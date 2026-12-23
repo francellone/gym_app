@@ -16,6 +16,11 @@ import FormBuilder from '@/features/forms/intake/components/coach/FormBuilder'
 import { buildFollowUpFormConfig } from '@/features/forms/intake/schema/default-form.js'
 import { useCoachFormLanguages } from '@/features/forms/hooks/useCoachFormLanguages'
 import { ArrowLeft } from 'lucide-react'
+import {
+  countTemplateQuestions,
+  exceedsWeeklyLimit,
+  WEEKLY_MAX_EXTRA_QUESTIONS,
+} from '@/features/checkin/checkin'
 
 export default function FollowUpFormBuilderPage() {
   const { id } = useParams()
@@ -30,7 +35,10 @@ export default function FollowUpFormBuilderPage() {
   const [description, setDescription] = useState('')
   const [config, setConfig] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [saveStatus, setSaveStatus] = useState(null) // 'saved' | 'error' | 'limit'
+  const [saveStatus, setSaveStatus] = useState(null) // 'saved' | 'error' | 'limit' | 'weeklyLimit'
+  // v92: si esta plantilla es el check-in semanal de la coach, tiene tope.
+  const [isWeeklyCheckin, setIsWeeklyCheckin] = useState(false)
+  const [overCount, setOverCount] = useState(0)
   const [otherTemplates, setOtherTemplates] = useState([])
 
   useEffect(() => {
@@ -49,6 +57,17 @@ export default function FollowUpFormBuilderPage() {
       .eq('form_kind', 'follow_up')
       .eq('is_active', true)
     setOtherTemplates(tpls?.filter((tpl) => tpl.id !== id) || [])
+
+    if (!isNew) {
+      const { data: auto } = await supabase
+        .from('coach_auto_forms')
+        .select('weekly_enabled, weekly_template_id')
+        .eq('coach_id', profile.id)
+        .maybeSingle()
+      setIsWeeklyCheckin(!!auto && auto.weekly_enabled !== false && auto.weekly_template_id === id)
+    } else {
+      setIsWeeklyCheckin(false)
+    }
 
     if (isNew) {
       setConfig(buildFollowUpFormConfig())
@@ -79,6 +98,13 @@ export default function FollowUpFormBuilderPage() {
 
   async function handleSave(newConfig) {
     setSaveStatus(null)
+
+    // v92: el check-in semanal no se guarda con más preguntas que el tope.
+    if (isWeeklyCheckin && exceedsWeeklyLimit(newConfig)) {
+      setOverCount(countTemplateQuestions(newConfig))
+      setSaveStatus('weeklyLimit')
+      return
+    }
 
     // Si todavía no hay nombre, pedirlo
     let finalName = name
@@ -177,6 +203,18 @@ export default function FollowUpFormBuilderPage() {
         </div>
       )}
 
+      {saveStatus === 'weeklyLimit' && (
+        <div
+          role="alert"
+          className="fixed top-4 right-4 z-50 bg-amber-600 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg max-w-xs"
+        >
+          {t('checkin.config.builderLimit', {
+            count: overCount,
+            max: WEEKLY_MAX_EXTRA_QUESTIONS,
+          })}
+        </div>
+      )}
+
       {/* Cabecera con nombre + descripción + back */}
       <div className="max-w-3xl mx-auto pt-6 px-4 space-y-3">
         <button
@@ -185,6 +223,12 @@ export default function FollowUpFormBuilderPage() {
         >
           <ArrowLeft size={14} /> {t('coach.forms.followUpBuilder.back')}
         </button>
+
+        {isWeeklyCheckin && (
+          <p className="text-sm text-amber-800 bg-amber-50 rounded-xl px-3 py-2">
+            {t('checkin.config.limitHint', { max: WEEKLY_MAX_EXTRA_QUESTIONS })}
+          </p>
+        )}
 
         <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
           <div>

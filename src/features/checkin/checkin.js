@@ -16,7 +16,9 @@ export const ANCHOR_QUESTION_ID = 'weekly_feeling'
 export const COMMENT_QUESTION_ID = 'weekly_comment'
 export const AUTO_TRIGGERS = ['auto_weekly', 'auto_plan_end']
 
-// Más de esto y el check-in deja de responderse en un minuto.
+// Más de esto y el check-in deja de responderse en un minuto. Desde v92 es
+// un límite firme: la app no deja elegir ni guardar un check-in que lo pase,
+// y la base corta en este mismo número (_auto_form_snapshot).
 export const WEEKLY_MAX_EXTRA_QUESTIONS = 4
 
 // Desde esta fecha la celebración de semana completa del chat lleva al
@@ -35,6 +37,11 @@ export function countTemplateQuestions(config) {
     .filter((m) => m?.enabled !== false)
     .flatMap((m) => m?.questions || [])
     .filter((q) => q?.id !== ANCHOR_QUESTION_ID && q?.id !== COMMENT_QUESTION_ID).length
+}
+
+/** ¿Esta plantilla tiene más preguntas de las que admite el check-in semanal? */
+export function exceedsWeeklyLimit(config) {
+  return countTemplateQuestions(config) > WEEKLY_MAX_EXTRA_QUESTIONS
 }
 
 /** Zona horaria del dispositivo, o null si el navegador no la informa. */

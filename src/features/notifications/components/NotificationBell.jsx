@@ -125,6 +125,12 @@ const TYPE_CONFIG = {
     color: 'text-green-600',
     bg: 'bg-green-100',
   },
+  // v92: check-in semanal o fin de plan listos para responder
+  checkin_ready: {
+    Icon: ClipboardCheck,
+    color: 'text-primary-700',
+    bg: 'bg-durazno-100',
+  },
   // v90: día opcional completado (también se ve en el chat)
   extra_day_completed: {
     Icon: Star,
@@ -215,6 +221,9 @@ export function getNotificationTargetUrl(notification) {
       return '/student/workout'
     case 'weekly_summary':
       return '/student/progress'
+    case 'checkin_ready':
+      // v92: directo al formulario; sin id, a la lista de formularios.
+      return data.assignment_id ? `/student/form/${data.assignment_id}` : '/student/forms'
     case 'coach_link_accepted':
     case 'coach_link_rejected':
       return '/student'

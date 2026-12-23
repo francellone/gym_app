@@ -1017,6 +1017,12 @@
         "body": "Tu coach te asignó el plan \"{{planTitle}}\".",
         "bodyNoTitle": "Tu coach te asignó un plan nuevo."
       },
+      "checkin_ready": {
+        "title": "Tu check-in de la semana está listo",
+        "body": "Te lleva un minuto.",
+        "titlePlanEnd": "Tu formulario de fin de plan está listo",
+        "bodyPlanEnd": "Contale a tu coach cómo te fue con este plan."
+      },
       "plan_updated": {
         "title": "Tu coach actualizó tu plan",
         "body": "Hubo cambios en \"{{planTitle}}\". Revisalo cuando puedas.",
@@ -1747,8 +1753,10 @@
       "weeklyOff": "No mandar check-in",
       "weeklyHint": "Sale cuando la persona completa sus días de la semana o el sábado a las 17 h de su zona horaria. En la última semana del plan sale el fin de plan en su lugar.",
       "anchorNote": "Siempre va primera la pregunta fija \"¿Cómo te sentiste esta semana?\" (1 a 5) y al final un comentario opcional.",
-      "tooMany_one": "Esta plantilla tiene {{count}} pregunta. Para que se responda en un minuto, conviene hasta {{max}}.",
-      "tooMany_other": "Esta plantilla tiene {{count}} preguntas. Para que se responda en un minuto, conviene hasta {{max}}.",
+      "tooMany_one": "Esta plantilla tiene {{count}} pregunta y el check-in admite hasta {{max}}, además de la fija. Recortala para poder usarla.",
+      "tooMany_other": "Esta plantilla tiene {{count}} preguntas y el check-in admite hasta {{max}}, además de la fija. Recortala para poder usarla.",
+      "limitHint": "Admite hasta {{max}} preguntas tuyas, además de la fija y el comentario. Así se responde en un minuto.",
+      "builderLimit": "Este formulario es tu check-in semanal y admite hasta {{max}} preguntas. Tiene {{count}}: sacá alguna para poder guardar.",
       "planEndLabel": "Formulario de fin de plan",
       "planEndNone": "No mandar",
       "planEndHint": "Le llega en la última semana de cada plan. Si para un plan mandás otro cierre a mano, el automático no sale.",

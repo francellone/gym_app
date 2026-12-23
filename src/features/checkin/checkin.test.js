@@ -10,6 +10,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: supabaseMock, supabaseIsolated: sup
 
 const {
   countTemplateQuestions,
+  exceedsWeeklyLimit,
   localMidnightISO,
   isCheckinEraWeekEvent,
   isAutoTrigger,
@@ -19,6 +20,25 @@ const {
 
 beforeEach(() => {
   resetSupabaseMock(supabaseMock)
+})
+
+describe('exceedsWeeklyLimit (v92)', () => {
+  const withN = (n) => ({
+    modules: [
+      {
+        questions: [
+          { id: 'weekly_feeling' },
+          ...Array.from({ length: n }, (_, i) => ({ id: `q${i}` })),
+          { id: 'weekly_comment' },
+        ],
+      },
+    ],
+  })
+  it('4 preguntas propias entran, 5 no; las fijas no cuentan', () => {
+    expect(exceedsWeeklyLimit(withN(4))).toBe(false)
+    expect(exceedsWeeklyLimit(withN(5))).toBe(true)
+    expect(exceedsWeeklyLimit(null)).toBe(false)
+  })
 })
 
 describe('countTemplateQuestions', () => {
