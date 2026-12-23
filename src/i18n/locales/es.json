@@ -1800,7 +1800,7 @@
       "answeredOn": "Respondió el {{date}}",
       "note": {
         "title": "Nota privada",
-        "hint": "Solo la ves vos. También queda en el chat de la persona, en Notas privadas.",
+        "hint": "Solo la ves vos. También queda en tu chat con la persona, marcada como nota privada.",
         "placeholder": "Por ejemplo: segunda semana con molestia, revisar la técnica.",
         "save": "Guardar nota",
         "saving": "Guardando…",

@@ -1800,7 +1800,7 @@
       "answeredOn": "Answered on {{date}}",
       "note": {
         "title": "Private note",
-        "hint": "Only you can see it. It also shows in the person's chat, under Private notes.",
+        "hint": "Only you can see it. It also shows in your chat with the person, marked as a private note.",
         "placeholder": "For example: second week with discomfort, check technique.",
         "save": "Save note",
         "saving": "Saving…",
