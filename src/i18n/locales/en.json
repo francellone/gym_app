@@ -1764,6 +1764,64 @@
       "saved": "Saved",
       "saveError": "Couldn't save. Try again."
     },
+    "grid": {
+      "weekRange": "{{from}} to {{to}}",
+      "currentWeek": "Current week",
+      "pastWeek": "Closed week",
+      "prevWeek": "Previous week",
+      "nextWeek": "Next week",
+      "answeredOf": "{{done}} of {{total}}",
+      "statAnswered": "answered",
+      "statPain": "with discomfort",
+      "statUnanswered": "not answered",
+      "filter": {
+        "all": "All",
+        "pain": "With discomfort",
+        "unanswered": "Not answered"
+      },
+      "sortHint": "What needs attention comes first",
+      "loadError": "Could not load the check-ins. Try again.",
+      "emptyTitle": "No check-in went out this week",
+      "emptyBody": "The check-in goes out when the person completes their days or on Saturday at 5 pm.",
+      "emptyFilter": "Nobody this week matches that filter.",
+      "colPerson": "Person",
+      "colState": "Status",
+      "colDetail": "Detail",
+      "noName": "No name",
+      "noData": "No data",
+      "scaleOf": "{{value}} of {{max}}",
+      "yesWith": "Yes · {{detail}}",
+      "toggleDetail": "See {{name}}'s written answers",
+      "noTexts": "Nothing else written.",
+      "openChat": "Message in chat",
+      "openProfile": "See their forms",
+      "answeredOn": "Answered on {{date}}",
+      "state": {
+        "answered": "Answered",
+        "answeredPlanEnd": "Answered the end-of-plan form",
+        "pending": "Pending",
+        "expired": "Expired unanswered",
+        "streak_one": "{{count}} week unanswered",
+        "streak_other": "{{count}} weeks unanswered"
+      }
+    },
+    "card": {
+      "title": "This week's check-ins",
+      "progressLabel": "{{done}} of {{total}} people answered",
+      "pain_one": "{{count}} with discomfort",
+      "pain_other": "{{count}} with discomfort",
+      "lowFeeling_one": "{{count}} felt bad",
+      "lowFeeling_other": "{{count}} felt bad",
+      "unanswered_one": "{{count}} not answered",
+      "unanswered_other": "{{count}} not answered",
+      "longUnanswered": "Several weeks in a row: {{names}}",
+      "open": "See all answers"
+    },
+    "tabs": {
+      "label": "Follow-up sections",
+      "answers": "Answers",
+      "forms": "Forms"
+    },
     "toggle": {
       "title": "Automatic weekly check-in",
       "on": "On for this person",

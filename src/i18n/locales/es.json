@@ -1764,6 +1764,64 @@
       "saved": "Guardado",
       "saveError": "No se pudo guardar. Probá de nuevo."
     },
+    "grid": {
+      "weekRange": "{{from}} al {{to}}",
+      "currentWeek": "Semana en curso",
+      "pastWeek": "Semana cerrada",
+      "prevWeek": "Semana anterior",
+      "nextWeek": "Semana siguiente",
+      "answeredOf": "{{done}} de {{total}}",
+      "statAnswered": "respondieron",
+      "statPain": "con molestia",
+      "statUnanswered": "sin responder",
+      "filter": {
+        "all": "Todas",
+        "pain": "Con molestia",
+        "unanswered": "Sin responder"
+      },
+      "sortHint": "Primero lo que necesita atención",
+      "loadError": "No se pudieron cargar los check-ins. Probá de nuevo.",
+      "emptyTitle": "Esta semana no salió ningún check-in",
+      "emptyBody": "El check-in sale solo cuando la persona completa sus días o el sábado a las 17 h.",
+      "emptyFilter": "Nadie en esta semana con ese filtro.",
+      "colPerson": "Persona",
+      "colState": "Estado",
+      "colDetail": "Detalle",
+      "noName": "Sin nombre",
+      "noData": "Sin dato",
+      "scaleOf": "{{value}} de {{max}}",
+      "yesWith": "Sí · {{detail}}",
+      "toggleDetail": "Ver las respuestas escritas de {{name}}",
+      "noTexts": "No escribió nada más.",
+      "openChat": "Escribirle por chat",
+      "openProfile": "Ver sus formularios",
+      "answeredOn": "Respondió el {{date}}",
+      "state": {
+        "answered": "Respondió",
+        "answeredPlanEnd": "Respondió el fin de plan",
+        "pending": "Pendiente",
+        "expired": "Venció sin responder",
+        "streak_one": "{{count}} semana sin responder",
+        "streak_other": "{{count}} semanas sin responder"
+      }
+    },
+    "card": {
+      "title": "Check-ins de la semana",
+      "progressLabel": "Respondieron {{done}} de {{total}} personas",
+      "pain_one": "{{count}} con molestia",
+      "pain_other": "{{count}} con molestia",
+      "lowFeeling_one": "{{count}} se sintió mal",
+      "lowFeeling_other": "{{count}} se sintieron mal",
+      "unanswered_one": "{{count}} sin responder",
+      "unanswered_other": "{{count}} sin responder",
+      "longUnanswered": "Varias semanas seguidas: {{names}}",
+      "open": "Ver todas las respuestas"
+    },
+    "tabs": {
+      "label": "Secciones de Seguimiento",
+      "answers": "Respuestas",
+      "forms": "Formularios"
+    },
     "toggle": {
       "title": "Check-in semanal automático",
       "on": "Activado para esta persona",

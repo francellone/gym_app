@@ -16,6 +16,7 @@ import useCoachAlerts from '../hooks/useCoachAlerts'
 import useCoachDashboardFilters from '../hooks/useCoachDashboardFilters'
 import { groupAlertsByStudent } from '../alerts'
 import { credibleSessionMinutes } from '@/features/workouts/sessionDuration'
+import CheckinWeekCard from '@/features/checkin/components/CheckinWeekCard'
 
 // ============================================================
 // CoachDashboard
@@ -258,6 +259,10 @@ export default function CoachDashboard() {
         />
         <UpcomingAgenda studentId={filters.studentId} />
       </div>
+
+      {/* 2026-12-23: check-ins de la semana. Con una persona filtrada no se
+          muestra: es un resumen de todas. */}
+      {!filters.studentId && <CheckinWeekCard coachId={profile?.id} />}
 
       {/* Panel de la persona — solo con filtro de persona. */}
       {filters.studentId && (
