@@ -153,11 +153,19 @@ export function unansweredStreak(history, studentId, week) {
  * @param {object[]} history    envíos automáticos de la coach (varias semanas)
  * @param {object[]} submissions respuestas de los envíos de la semana elegida
  * @param {string}   week       lunes de la semana, 'YYYY-MM-DD'
+ * @param {object[]} [notes]    notas privadas de la coach sobre esos envíos
  */
-export function buildWeekRows(history, submissions, week, lang) {
+export function buildWeekRows(history, submissions, week, lang, notes = []) {
   const ofWeek = (history || []).filter((a) => String(a.period_start).slice(0, 10) === week)
   const columns = gridColumns(ofWeek, lang)
   const subByAssignment = new Map((submissions || []).map((s) => [s.assignment_id, s]))
+  // v93: una nota privada por envío (si hubiera más, la más nueva).
+  const noteByAssignment = new Map()
+  for (const n of [...(notes || [])].sort((x, y) =>
+    String(x.created_at).localeCompare(String(y.created_at))
+  )) {
+    if (n?.context_id && !n.deleted_at) noteByAssignment.set(n.context_id, n)
+  }
 
   const rows = ofWeek.map((a) => {
     const sub = a.status === 'completed' ? subByAssignment.get(a.id) : null
@@ -212,6 +220,7 @@ export function buildWeekRows(history, submissions, week, lang) {
       painDetail: painParts[0] || '',
       feeling: Number.isFinite(feeling) ? feeling : null,
       streak: state === 'answered' ? 0 : unansweredStreak(history, a.student_id, week),
+      privateNote: noteByAssignment.get(a.id) || null,
     }
   })
 

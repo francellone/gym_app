@@ -1587,7 +1587,9 @@
       "exerciseOnly": "Exercise",
       "trainingDay": "Training day",
       "trainedOn": "trained on {{date}}",
-      "event": "About an event"
+      "event": "About an event",
+      "checkin": "About a check-in",
+      "checkinWeek": "Check-in for the week of {{date}}"
     },
     "link": {
       "private": "Private note",
@@ -1791,11 +1793,21 @@
       "noData": "No data",
       "scaleOf": "{{value}} of {{max}}",
       "yesWith": "Yes · {{detail}}",
-      "toggleDetail": "See {{name}}'s written answers",
+      "toggleDetail": "See {{name}}'s detail",
       "noTexts": "Nothing else written.",
       "openChat": "Message in chat",
       "openProfile": "See their forms",
       "answeredOn": "Answered on {{date}}",
+      "note": {
+        "title": "Private note",
+        "hint": "Only you can see it. It also shows in the person's chat, under Private notes.",
+        "placeholder": "For example: second week with discomfort, check technique.",
+        "save": "Save note",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "error": "Could not save the note. Try again.",
+        "has": "Has a private note"
+      },
       "state": {
         "answered": "Answered",
         "answeredPlanEnd": "Answered the end-of-plan form",

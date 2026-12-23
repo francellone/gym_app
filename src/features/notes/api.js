@@ -1435,6 +1435,7 @@ const CONTEXT_TYPE_LABELS = {
   evaluation_test: 'Evaluación',
   plan: 'Plan',
   session_day: 'Sesión',
+  form_assignment: 'Check-in',
 }
 
 export function contextTypeLabel(type) {

@@ -172,6 +172,9 @@ export function contextLabel(t, note, labels, fmtDate) {
     case 'chat_event':
       // v78: respuesta a un evento (semana, día, marca, plan)
       return labels.eventLabel?.(note.chat_event_id || note.context_id) || t('chat.context.event')
+    case 'form_assignment':
+      // v93: nota de la coach sobre un check-in; la fecha es el lunes de esa semana
+      return date ? t('chat.context.checkinWeek', { date }) : t('chat.context.checkin')
     case 'exercise':
       return ex ? t('chat.context.exercise', { exercise: ex }) : null
     case 'evaluation_test':

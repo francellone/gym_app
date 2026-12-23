@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchAllRows } from '@/lib/fetchAllRows'
 import { AUTO_TRIGGERS } from '../checkin'
@@ -20,7 +20,13 @@ const HISTORY_WEEKS = 4
  * @param {string|null} week  lunes 'YYYY-MM-DD'; null = la última con envíos
  */
 export default function useCheckinWeek(coachId, week = null, lang) {
-  const [state, setState] = useState({ loading: true, error: null, history: [], submissions: [] })
+  const [state, setState] = useState({
+    loading: true,
+    error: null,
+    history: [],
+    submissions: [],
+    notes: [],
+  })
   const anchor = week || weekStartOf()
 
   useEffect(() => {
@@ -55,10 +61,28 @@ export default function useCheckinWeek(coachId, week = null, lang) {
           if (error) throw error
           submissions = data || []
         }
-        if (alive) setState({ loading: false, error: null, history, submissions })
+        // v93: notas privadas de la coach sobre los envíos de esa semana.
+        const weekIds = history
+          .filter((a) => String(a.period_start).slice(0, 10) === shown)
+          .map((a) => a.id)
+        let notes = []
+        if (weekIds.length) {
+          const { data, error } = await supabase
+            .from('notes')
+            .select(
+              'id, thread_id, body, context_type, context_id, created_at, updated_at, deleted_at'
+            )
+            .eq('context_type', 'form_assignment')
+            .eq('visibility', 'coach_private')
+            .is('deleted_at', null)
+            .in('context_id', weekIds)
+          // Sin la migración v93 esto falla: la tabla se ve igual, sin notas.
+          if (!error) notes = data || []
+        }
+        if (alive) setState({ loading: false, error: null, history, submissions, notes })
       } catch (error) {
         console.error('[useCheckinWeek]', error)
-        if (alive) setState({ loading: false, error, history: [], submissions: [] })
+        if (alive) setState({ loading: false, error, history: [], submissions: [], notes: [] })
       }
     })()
     return () => {
@@ -66,10 +90,25 @@ export default function useCheckinWeek(coachId, week = null, lang) {
     }
   }, [coachId, anchor, week])
 
+  // Refleja en pantalla una nota recién guardada (o borrada: note = null).
+  const setNote = useCallback((assignmentId, note) => {
+    setState((s) => ({
+      ...s,
+      notes: [...s.notes.filter((n) => n.context_id !== assignmentId), ...(note ? [note] : [])],
+    }))
+  }, [])
+
   return useMemo(() => {
     const shownWeek = week || latestWeekWithData(state.history) || anchor
-    const { columns, rows } = buildWeekRows(state.history, state.submissions, shownWeek, lang)
+    const { columns, rows } = buildWeekRows(
+      state.history,
+      state.submissions,
+      shownWeek,
+      lang,
+      state.notes
+    )
     return {
+      setNote,
       loading: state.loading,
       error: state.error,
       week: shownWeek,
@@ -77,5 +116,5 @@ export default function useCheckinWeek(coachId, week = null, lang) {
       rows,
       summary: summarizeWeek(rows),
     }
-  }, [state, week, anchor, lang])
+  }, [state, week, anchor, lang, setNote])
 }

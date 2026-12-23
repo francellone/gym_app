@@ -1587,7 +1587,9 @@
       "exerciseOnly": "Ejercicio",
       "trainingDay": "Día entrenado",
       "trainedOn": "entrenado el {{date}}",
-      "event": "Sobre un evento"
+      "event": "Sobre un evento",
+      "checkin": "Sobre un check-in",
+      "checkinWeek": "Check-in de la semana del {{date}}"
     },
     "link": {
       "private": "Nota privada",
@@ -1791,11 +1793,21 @@
       "noData": "Sin dato",
       "scaleOf": "{{value}} de {{max}}",
       "yesWith": "Sí · {{detail}}",
-      "toggleDetail": "Ver las respuestas escritas de {{name}}",
+      "toggleDetail": "Ver el detalle de {{name}}",
       "noTexts": "No escribió nada más.",
       "openChat": "Escribirle por chat",
       "openProfile": "Ver sus formularios",
       "answeredOn": "Respondió el {{date}}",
+      "note": {
+        "title": "Nota privada",
+        "hint": "Solo la ves vos. También queda en el chat de la persona, en Notas privadas.",
+        "placeholder": "Por ejemplo: segunda semana con molestia, revisar la técnica.",
+        "save": "Guardar nota",
+        "saving": "Guardando…",
+        "saved": "Guardada",
+        "error": "No se pudo guardar la nota. Probá de nuevo.",
+        "has": "Tiene nota privada"
+      },
       "state": {
         "answered": "Respondió",
         "answeredPlanEnd": "Respondió el fin de plan",

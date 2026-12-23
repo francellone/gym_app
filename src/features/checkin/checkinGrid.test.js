@@ -196,6 +196,23 @@ describe('buildWeekRows', () => {
     expect(filterRows(rows, 'all')).toHaveLength(4)
   })
 
+  it('suma la nota privada de cada envío, la más nueva si hay varias', () => {
+    const notes = [
+      { id: 'n1', context_id: 'a2', body: 'vieja', created_at: '2026-12-20T10:00:00Z' },
+      { id: 'n2', context_id: 'a2', body: 'nueva', created_at: '2026-12-21T10:00:00Z' },
+      {
+        id: 'n3',
+        context_id: 'a1',
+        body: 'borrada',
+        created_at: '2026-12-21T10:00:00Z',
+        deleted_at: 'x',
+      },
+    ]
+    const r = buildWeekRows(history, submissions, WEEK, undefined, notes)
+    expect(r.rows.find((x) => x.name === 'Beto').privateNote.body).toBe('nueva')
+    expect(r.rows.find((x) => x.name === 'Ana').privateNote).toBeNull()
+  })
+
   it('un envío marcado completo sin respuesta guardada no rompe', () => {
     const r = buildWeekRows([assignment('z', 's9', 'Zoe', 'completed')], [], WEEK)
     expect(r.rows[0].state).toBe('answered')

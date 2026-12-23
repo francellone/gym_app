@@ -19,6 +19,7 @@ import {
   CheckCheck,
   Undo2,
   PartyPopper,
+  ClipboardCheck,
   Trash2,
 } from 'lucide-react'
 import { linkKindOf } from '../chatModel'
@@ -74,7 +75,9 @@ export default function ChatMessage({
       ? CalendarDays
       : note.context_type === 'chat_event'
         ? PartyPopper
-        : Dumbbell
+        : note.context_type === 'form_assignment'
+          ? ClipboardCheck
+          : Dumbbell
   const visibleLinks = item.links.filter(
     (l) => viewerRole === 'coach' || linkKindOf(l) !== 'private'
   )

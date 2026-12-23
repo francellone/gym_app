@@ -10,10 +10,11 @@ import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
-import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Lock } from 'lucide-react'
 import { dateLocale } from '@/i18n/dateLocale'
 import AvatarImage from '@/features/avatars/AvatarImage'
 import useCheckinWeek from '../hooks/useCheckinWeek'
+import CheckinPrivateNote from './CheckinPrivateNote'
 import { filterRows, fromYMD, isYes, shiftWeek, weekEndOf, weekStartOf } from '../checkinGrid'
 
 const PILL = { good: 'pill-ok', warn: 'pill-warn', bad: 'pill-bad', neutral: 'pill-neutral' }
@@ -41,7 +42,7 @@ export default function CheckinWeekGrid({ coachId }) {
   const { i18n } = useTranslation()
   const [week, setWeek] = useState(null) // null = la última semana con envíos
   const data = useCheckinWeek(coachId, week, i18n.language?.slice(0, 2))
-  return <CheckinWeekGridView {...data} onWeekChange={setWeek} />
+  return <CheckinWeekGridView {...data} coachId={coachId} onWeekChange={setWeek} />
 }
 
 export function CheckinWeekGridView({
@@ -51,6 +52,8 @@ export function CheckinWeekGridView({
   columns,
   rows,
   summary,
+  coachId,
+  setNote,
   onWeekChange,
 }) {
   const { t } = useTranslation()
@@ -171,6 +174,14 @@ export function CheckinWeekGridView({
                             </AvatarImage>
                           </span>
                           <span className="break-words">{r.name || t('checkin.grid.noName')}</span>
+                          {r.privateNote && (
+                            <Lock
+                              size={13}
+                              className="text-amber-800 flex-shrink-0"
+                              role="img"
+                              aria-label={t('checkin.grid.note.has')}
+                            />
+                          )}
                         </span>
                       </th>
                       <td className="px-3 py-3">
@@ -182,26 +193,24 @@ export function CheckinWeekGridView({
                         </td>
                       ))}
                       <td className="px-2 py-3 text-right">
-                        {r.state === 'answered' && (
-                          <button
-                            type="button"
-                            aria-expanded={open}
-                            aria-label={t('checkin.grid.toggleDetail', { name: r.name })}
-                            onClick={() => setOpenId(open ? null : r.assignmentId)}
-                            className="btn-ghost !p-2"
-                          >
-                            <ChevronDown
-                              size={18}
-                              className={`transition-transform ${open ? 'rotate-180' : ''}`}
-                            />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          aria-label={t('checkin.grid.toggleDetail', { name: r.name })}
+                          onClick={() => setOpenId(open ? null : r.assignmentId)}
+                          className="btn-ghost !p-2"
+                        >
+                          <ChevronDown
+                            size={18}
+                            className={`transition-transform ${open ? 'rotate-180' : ''}`}
+                          />
+                        </button>
                       </td>
                     </tr>
                     {open && (
                       <tr className="bg-durazno-50">
                         <td colSpan={columns.length + 3} className="px-4 pb-4">
-                          <Detail row={r} />
+                          <Detail row={r} coachId={coachId} onNoteSaved={setNote} />
                         </td>
                       </tr>
                     )}
@@ -283,11 +292,11 @@ function Cell({ col, cell, row }) {
   return <span className={`badge ${PILL[tone]}`}>{text}</span>
 }
 
-function Detail({ row }) {
+function Detail({ row, coachId, onNoteSaved }) {
   const { t, i18n } = useTranslation()
   return (
     <div className="space-y-3">
-      {row.texts.length === 0 ? (
+      {row.state !== 'answered' ? null : row.texts.length === 0 ? (
         <p className="text-sm text-texto2">{t('checkin.grid.noTexts')}</p>
       ) : (
         <dl className="grid gap-2.5 sm:grid-cols-2">
@@ -301,6 +310,7 @@ function Detail({ row }) {
           ))}
         </dl>
       )}
+      <CheckinPrivateNote coachId={coachId} row={row} onSaved={onNoteSaved} />
       <div className="flex flex-wrap items-center gap-2">
         <Link to={`/coach/chat/${row.studentId}`} className="btn-primary text-sm !py-2">
           {t('checkin.grid.openChat')}
