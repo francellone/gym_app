@@ -16,7 +16,7 @@ export default function AddBlockMenu({ onAdd }) {
       {!open ? (
         <button
           onClick={() => setOpen(true)}
-          className="btn-secondary w-full flex items-center justify-center gap-2 text-sm"
+          className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-primary-700 rounded-2xl border border-dashed border-durazno-300 hover:bg-durazno-50"
         >
           <Plus size={16} />
           {t('coach.planEditor.addBlock.button')}

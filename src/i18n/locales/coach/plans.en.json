@@ -124,7 +124,8 @@
     "errorSaveChanges": "Couldn't save the changes",
     "exerciseFallback": "Exercise",
     "weeksShort_one": "{{count}} week",
-    "weeksShort_other": "{{count}} weeks"
+    "weeksShort_other": "{{count}} weeks",
+    "untitled": "Untitled plan"
   },
   "progress": {
     "chartDate": "MM/dd",

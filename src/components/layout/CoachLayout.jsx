@@ -1,4 +1,4 @@
-import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import RouteErrorBoundary from '@/components/errors/RouteErrorBoundary'
 import { useAuth } from '@/features/auth/AuthContext'
 import {
@@ -47,6 +47,10 @@ export default function CoachLayout() {
     await signOut()
     navigate('/login')
   }
+
+  // El armador de planes usa todo el ancho: días, bloques y biblioteca a la vez.
+  const { pathname } = useLocation()
+  const wide = /^\/coach\/plans\/(new|[^/]+\/edit)\/?$/.test(pathname)
 
   return (
     <div className="min-h-screen bg-fondo flex">
@@ -234,7 +238,7 @@ export default function CoachLayout() {
           contenido y una tabla ancha desbordaba toda la página en vez de
           scrollear dentro de su caja (2026-11-25). */}
       <main className="flex-1 min-w-0 lg:ml-56 pt-16 lg:pt-0 min-h-screen">
-        <div className="max-w-5xl mx-auto px-4 py-6">
+        <div className={`${wide ? 'max-w-[1600px]' : 'max-w-5xl'} mx-auto px-4 py-6`}>
           <RouteErrorBoundary>
             <Outlet />
           </RouteErrorBoundary>

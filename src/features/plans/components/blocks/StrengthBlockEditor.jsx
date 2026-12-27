@@ -1,7 +1,8 @@
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import PlanExerciseRow, { PlanExerciseHeader } from '../PlanExerciseRow'
-import { emptyPlanExercise, inheritFromFirstBlockmate } from '../../helpers'
+import { newStrengthExercise } from '../../builder'
+import { inheritFromFirstBlockmate } from '../../helpers'
 
 /**
  * Editor del bloque de FUERZA.
@@ -11,36 +12,8 @@ export default function StrengthBlockEditor({ block, onUpdateExercises }) {
   const { t } = useTranslation()
   const list = block.exercises || []
 
-  // Q7: Al crear un nuevo ejercicio, arrancamos con la última letra usada
-  // (continúa el bloque actual). Si esa letra ya tiene N ejercicios, autoincrementa
-  // el número y hereda pausa/series del primero con esa letra.
-  // Ej: A1 + B1 + agregar → arranca como B2, no A2.
   function addExercise() {
-    const ex = emptyPlanExercise(block.section)
-    ex.order_index = list.length
-
-    // Buscar la última letra usada en la lista (recorrer de atrás hacia adelante)
-    let lastLetter = ''
-    for (let i = list.length - 1; i >= 0; i--) {
-      if (list[i]?.block_letter) {
-        lastLetter = list[i].block_letter
-        break
-      }
-    }
-    if (lastLetter) {
-      ex.block_letter = lastLetter
-    }
-
-    if (ex.block_letter) {
-      const tempList = [...list, ex]
-      const patches = inheritFromFirstBlockmate({
-        list: tempList,
-        currentIndex: tempList.length - 1,
-        letter: ex.block_letter,
-      })
-      Object.assign(ex, patches)
-    }
-    onUpdateExercises([...list, ex])
+    onUpdateExercises([...list, newStrengthExercise(list, block.section)])
   }
 
   function updateExercise(index, field, value) {
@@ -72,7 +45,7 @@ export default function StrengthBlockEditor({ block, onUpdateExercises }) {
   }
 
   return (
-    <div className="space-y-2">
+    <div>
       {list.length === 0 && (
         <p className="text-xs text-gray-400 text-center py-2">
           {t('coach.planEditor.strengthBlock.empty')}
@@ -83,7 +56,7 @@ export default function StrengthBlockEditor({ block, onUpdateExercises }) {
 
       {list.map((ex, i) => (
         <PlanExerciseRow
-          key={ex.id || `new-${i}`}
+          key={ex.id || ex._key || `new-${i}`}
           ex={ex}
           index={i}
           onUpdate={updateExercise}
@@ -95,7 +68,7 @@ export default function StrengthBlockEditor({ block, onUpdateExercises }) {
 
       <button
         onClick={addExercise}
-        className="btn-secondary w-full flex items-center justify-center gap-2 text-sm"
+        className="inline-flex items-center gap-1.5 py-1.5 text-sm font-medium text-primary-700 hover:underline"
       >
         <Plus size={16} />
         {t('coach.planEditor.strengthBlock.addExercise')}

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronUp, Trash2, ArrowUp, ArrowDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Copy, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useExerciseCatalog } from '@/features/exercises/ExerciseCatalogContext'
-import { blockDisplayTitle, blockTypeIcon, blockTypeLabel } from '../../helpers'
+import { blockTypeLabel } from '../../helpers'
 
 import StrengthBlockEditor from './StrengthBlockEditor'
 import AerobicBlockEditor from './AerobicBlockEditor'
@@ -14,10 +14,12 @@ import CircuitBlockEditor from './CircuitBlockEditor'
  */
 export default function BlockCard({
   block,
-  strengthIndexInSection, // índice cuántico entre bloques de fuerza en la sección
+  number, // posición en el día
+  title,
   onUpdate, // (patch) => void
   onUpdateExercises, // (nextExercises) => void
   onRemove, // () => void
+  onDuplicate, // () => void
   onMove, // (direction: -1 | 1) => void
   canMoveUp,
   canMoveDown,
@@ -30,7 +32,6 @@ export default function BlockCard({
   const [open, setOpen] = useState((block.block_type || 'strength') === 'strength' || !block.id)
   const [metaOpen, setMetaOpen] = useState(false)
   const typeLabel = blockTypeLabel(block.block_type || 'strength', t)
-  const title = blockDisplayTitle(block, strengthIndexInSection, t)
 
   const exCount = block.exercises?.length || 0
   const exNames = (block.exercises || [])
@@ -49,100 +50,108 @@ export default function BlockCard({
           .join(' · ')
       : exNames
 
+  const iconButton =
+    'px-1.5 py-2.5 md:py-1.5 text-gray-500 hover:bg-gray-100 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed'
+
   return (
-    <div className="rounded-2xl border-2 border-gray-200 bg-white overflow-hidden">
+    <div className="rounded-2xl border border-linea bg-white overflow-hidden">
       {/* Header */}
-      <div className="flex items-center gap-2 px-3 py-2.5 bg-gray-50 border-b border-gray-100">
+      <div className="flex items-center gap-1 pl-2.5 pr-1.5 py-1.5 bg-gray-50">
         <button
+          type="button"
           onClick={() => setOpen((o) => !o)}
-          className="flex-1 flex items-center gap-2 text-left"
+          aria-expanded={open}
+          className="flex-1 min-w-0 flex items-center gap-2.5 text-left"
         >
-          <span className="text-lg flex-shrink-0">{blockTypeIcon(block.block_type)}</span>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-gray-900 truncate">{title}</p>
-            <p className="text-[11px] text-gray-400">
+          <span
+            aria-hidden="true"
+            className="flex-shrink-0 w-7 h-7 rounded-full bg-durazno-100 text-primary-700 text-xs font-bold flex items-center justify-center"
+          >
+            {number}
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-bold text-tinta leading-snug truncate">
+              {title}
+            </span>
+            <span className="block text-[11px] text-texto2 truncate">
               {typeLabel}
               {exCount > 0 && t('coach.planEditor.blockCard.exercisesCount', { count: exCount })}
-            </p>
-            {!open && detail && <p className="text-xs text-gray-500 truncate">{detail}</p>}
-          </div>
-          {open ? (
-            <ChevronUp size={16} className="text-gray-400 flex-shrink-0" />
-          ) : (
-            <ChevronDown size={16} className="text-gray-400 flex-shrink-0" />
-          )}
+              {!open && detail && ` · ${detail}`}
+            </span>
+          </span>
         </button>
 
-        {/* Reorder */}
-        <div className="flex items-center gap-0.5 flex-shrink-0">
+        <div className="flex items-center flex-shrink-0">
           <button
+            type="button"
+            onClick={() => {
+              setMetaOpen(!(open && metaOpen))
+              setOpen(true)
+            }}
+            aria-expanded={open && metaOpen}
+            aria-label={t('coach.planEditor.blockCard.titleAndNotes')}
+            title={t('coach.planEditor.blockCard.titleAndNotes')}
+            className={iconButton}
+          >
+            <Pencil size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={onDuplicate}
+            aria-label={t('coach.planEditor.blockCard.duplicate')}
+            title={t('coach.planEditor.blockCard.duplicate')}
+            className={iconButton}
+          >
+            <Copy size={14} />
+          </button>
+          <button
+            type="button"
             onClick={() => onMove(-1)}
             disabled={!canMoveUp}
-            className="p-1 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-30 disabled:cursor-not-allowed"
+            aria-label={t('coach.planEditor.blockCard.moveUp')}
             title={t('coach.planEditor.blockCard.moveUp')}
+            className={iconButton}
           >
             <ArrowUp size={14} />
           </button>
           <button
+            type="button"
             onClick={() => onMove(1)}
             disabled={!canMoveDown}
-            className="p-1 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-30 disabled:cursor-not-allowed"
+            aria-label={t('coach.planEditor.blockCard.moveDown')}
             title={t('coach.planEditor.blockCard.moveDown')}
+            className={iconButton}
           >
             <ArrowDown size={14} />
           </button>
           <button
+            type="button"
             onClick={onRemove}
-            className="p-1 text-red-400 hover:bg-red-50 rounded"
+            aria-label={t('coach.planEditor.blockCard.remove')}
             title={t('coach.planEditor.blockCard.remove')}
+            className="px-1.5 py-2.5 md:py-1.5 text-red-400 hover:bg-red-50 rounded-lg"
           >
             <Trash2 size={14} />
           </button>
+          <span
+            aria-hidden="true"
+            onClick={() => setOpen((o) => !o)}
+            className="p-1.5 cursor-pointer"
+          >
+            {open ? (
+              <ChevronUp size={16} className="text-gray-500" />
+            ) : (
+              <ChevronDown size={16} className="text-gray-500" />
+            )}
+          </span>
         </div>
       </div>
 
       {/* Body */}
       {open && (
-        <div className="p-3 space-y-3">
-          {block.block_type === 'strength' && (
-            <StrengthBlockEditor
-              block={block}
-              onUpdate={onUpdate}
-              onUpdateExercises={onUpdateExercises}
-            />
-          )}
-
-          {block.block_type === 'aerobic' && (
-            <AerobicBlockEditor
-              block={block}
-              onUpdate={onUpdate}
-              onUpdateExercises={onUpdateExercises}
-            />
-          )}
-
-          {block.block_type === 'circuit' && (
-            <CircuitBlockEditor
-              block={block}
-              onUpdate={onUpdate}
-              onUpdateExercises={onUpdateExercises}
-            />
-          )}
-
-          {/* Título y notas: se tocan poco, van plegados con la nota a la vista */}
-          <button
-            type="button"
-            onClick={() => setMetaOpen((o) => !o)}
-            aria-expanded={metaOpen}
-            className="w-full flex items-center gap-1.5 py-1 text-xs text-gray-500 text-left"
-          >
-            {metaOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-            <span className="flex-shrink-0 font-medium">
-              {t('coach.planEditor.blockCard.titleAndNotes')}
-            </span>
-            {!metaOpen && block.notes && <span className="truncate">· {block.notes}</span>}
-          </button>
-          {metaOpen && (
-            <div className="space-y-3">
+        <div className="px-2.5 py-2 space-y-2">
+          {metaOpen ? (
+            <div className="space-y-2 pb-1">
               {/* Título opcional del bloque */}
               <div>
                 <label className="text-xs text-gray-500 mb-1 block">
@@ -172,6 +181,32 @@ export default function BlockCard({
                 />
               </div>
             </div>
+          ) : (
+            block.notes && <p className="text-xs text-texto2 whitespace-pre-line">{block.notes}</p>
+          )}
+
+          {block.block_type === 'strength' && (
+            <StrengthBlockEditor
+              block={block}
+              onUpdate={onUpdate}
+              onUpdateExercises={onUpdateExercises}
+            />
+          )}
+
+          {block.block_type === 'aerobic' && (
+            <AerobicBlockEditor
+              block={block}
+              onUpdate={onUpdate}
+              onUpdateExercises={onUpdateExercises}
+            />
+          )}
+
+          {block.block_type === 'circuit' && (
+            <CircuitBlockEditor
+              block={block}
+              onUpdate={onUpdate}
+              onUpdateExercises={onUpdateExercises}
+            />
           )}
         </div>
       )}

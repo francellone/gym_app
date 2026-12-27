@@ -19,6 +19,7 @@ import ExerciseThumb from '@/features/exercises/images/ExerciseThumb'
 import { useExerciseCatalog } from '@/features/exercises/ExerciseCatalogContext'
 import { resolvePrescribedWeight } from '@/features/evaluations/oneRm'
 import { formatShortDate } from '@/i18n/dateLocale'
+import { nextUiKey } from '../../builder'
 import { usePlanTargetPerson } from '../../PlanTargetPersonContext'
 import StudentExerciseHistoryLine from '../StudentExerciseHistoryLine'
 
@@ -34,7 +35,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
   const list = block.exercises || []
 
   function addExercise() {
-    const ex = emptyCircuitExercise()
+    const ex = { ...emptyCircuitExercise(), _key: nextUiKey() }
     ex.order_index = list.length
     onUpdateExercises([...list, ex])
   }
@@ -228,7 +229,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
       )}
 
       {/* Lista de ejercicios */}
-      <div className="space-y-2">
+      <div>
         <p className="text-xs font-semibold text-gray-700">
           {t('coach.planEditor.circuitBlock.exercises')}
         </p>
@@ -239,7 +240,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
         )}
         {list.map((ex, i) => (
           <CircuitExerciseRow
-            key={ex.id || `new-${i}`}
+            key={ex.id || ex._key || `new-${i}`}
             ex={ex}
             index={i}
             total={list.length}
@@ -251,7 +252,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
         ))}
         <button
           onClick={addExercise}
-          className="btn-secondary w-full flex items-center justify-center gap-2 text-sm"
+          className="inline-flex items-center gap-1.5 py-1.5 text-sm font-medium text-primary-700 hover:underline"
         >
           <Plus size={16} />
           {t('coach.planEditor.circuitBlock.addExercise')}
@@ -303,9 +304,9 @@ function CircuitExerciseRow({ ex, index, total, blockDefaultPct, onUpdate, onRem
     'input text-sm text-center px-1 py-1.5 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none'
 
   return (
-    <div className="bg-gray-50 rounded-xl px-2.5 py-2">
-      <div className="grid grid-cols-3 md:grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_4.5rem_auto] gap-x-1.5 gap-y-2 items-center">
-        <div className="col-span-3 md:col-span-1 flex items-center gap-2 min-w-0">
+    <div className="py-1.5 border-b border-linea">
+      <div className="grid grid-cols-3 gap-x-1.5 gap-y-2 items-center md:grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_4.5rem_auto]">
+        <div className="col-span-3 flex items-center gap-2 min-w-0 md:col-span-1">
           {selectedExercise?.image_path && (
             <ExerciseThumb
               path={selectedExercise.image_path}
@@ -401,7 +402,7 @@ function CircuitExerciseRow({ ex, index, total, blockDefaultPct, onUpdate, onRem
             —
           </span>
         )}
-        <div className="col-span-3 md:col-span-1 flex items-center justify-end">
+        <div className="col-span-3 flex items-center justify-end md:col-span-1">
           <button
             type="button"
             onClick={() => onMove(-1)}

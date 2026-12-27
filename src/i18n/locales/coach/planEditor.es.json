@@ -236,7 +236,8 @@
     "titlePlaceholder": "Ej: {{type}} principal",
     "notesLabel": "Notas técnicas del bloque",
     "notesPlaceholder": "Observaciones para la persona...",
-    "titleAndNotes": "Título y notas"
+    "titleAndNotes": "Título y notas",
+    "duplicate": "Duplicar bloque"
   },
   "orderWarning": {
     "title": "Hay bloques que conviene reordenar",
@@ -439,5 +440,31 @@
     "messageLabel": "Mensaje para invitar",
     "autoHint": "Es el mensaje automático: cada persona lo ve en su idioma. Si lo cambiás, se muestra tal cual lo escribas.",
     "customHint": "Se muestra tal cual en la pantalla de la persona."
+  },
+  "workspace": {
+    "structure": "Estructura del plan",
+    "emptyDay": "Sin bloques",
+    "blocks_one": "{{count}} bloque",
+    "blocks_other": "{{count}} bloques",
+    "exercises_one": "{{count}} ejercicio",
+    "exercises_other": "{{count}} ejercicios",
+    "repeats_one": "Se hace {{count}} semana.",
+    "repeats_other": "Estos días se repiten igual las {{count}} semanas.",
+    "copyDay": "Copiar a otro día",
+    "copyDayAria": "Copiar {{day}} a otro día",
+    "copyDayHint": "Se suma al final de…",
+    "quickActions": "Acciones rápidas",
+    "duplicateNamed": "Duplicar {{block}}",
+    "save": "Guardar"
+  },
+  "library": {
+    "title": "Biblioteca",
+    "addsTo": "Se agrega a {{block}}",
+    "addsToNew": "Se agrega en un bloque nuevo",
+    "search": "Buscar ejercicio…",
+    "tag": "Filtrar por etiqueta",
+    "add": "Agregar {{name}}",
+    "empty": "No hay ejercicios con esa búsqueda.",
+    "more": "Ver {{count}} más"
   }
 }

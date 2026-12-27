@@ -24,8 +24,9 @@ import {
 } from '../helpers'
 
 // Columnas en compu: ejercicio, series, reps, carga, descanso, PSE y acciones.
+// Entre 1360 y 1600 px la biblioteca ocupa lugar al costado y la PSE se achica.
 const ROW_GRID =
-  'md:grid-cols-[minmax(0,1fr)_3.25rem_4.5rem_4.5rem_4.75rem_4rem_4.25rem] lg:grid-cols-[minmax(0,1fr)_3.25rem_4.5rem_4.5rem_4.75rem_8.5rem_4.25rem]'
+  'md:grid-cols-[minmax(0,1fr)_3rem_4.25rem_4.25rem_4.25rem_3.25rem_4rem] lg:grid-cols-[minmax(0,1fr)_3rem_4.25rem_4.25rem_4.25rem_8.5rem_4rem] min-[1360px]:grid-cols-[minmax(0,1fr)_3rem_4.25rem_4.25rem_4.25rem_3.25rem_4rem] min-[1600px]:grid-cols-[minmax(0,1fr)_3rem_4.25rem_4.25rem_4.25rem_8.5rem_4rem]'
 
 // 'Muy duro (7-9)' → '7-9', para que entre en la columna.
 function pseRange(option) {
@@ -226,7 +227,7 @@ export default function PlanExerciseRow({
         aria-expanded={expanded || !ex.exercise_id}
         aria-label={t('coach.planEditor.exerciseRow.moreOptions')}
         title={t('coach.planEditor.exerciseRow.moreOptions')}
-        className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg"
+        className="p-1.5 text-gray-500 hover:bg-gray-100 rounded-lg"
       >
         {expanded || !ex.exercise_id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
@@ -235,7 +236,7 @@ export default function PlanExerciseRow({
         onClick={() => onRemove(index)}
         aria-label={t('coach.planEditor.exerciseRow.remove')}
         title={t('coach.planEditor.exerciseRow.remove')}
-        className="p-2 text-red-400 hover:bg-red-50 rounded-lg"
+        className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg"
       >
         <Trash2 size={16} />
       </button>
@@ -252,10 +253,10 @@ export default function PlanExerciseRow({
     Array.from({ length: setsCount }, (_, i) => (arr || [])[i] || '–').join('/')
 
   return (
-    <div className="bg-gray-50 rounded-xl px-2.5 py-2">
+    <div className="py-1.5 border-b border-linea">
       {/* Renglón: lo que se toca siempre */}
       <div
-        className={`grid grid-cols-[2.5rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.1fr)_3.25rem] gap-x-1.5 gap-y-2 items-center ${ROW_GRID}`}
+        className={`grid grid-cols-[2.5rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.1fr)_3.25rem] gap-x-1.5 gap-y-1.5 items-center ${ROW_GRID}`}
       >
         <div className="col-span-5 md:col-span-1 flex items-center gap-2 min-w-0">
           {ex.block_letter && (
@@ -743,7 +744,7 @@ export function PlanExerciseHeader() {
   return (
     <div
       aria-hidden="true"
-      className={`hidden md:grid gap-x-1.5 px-2.5 text-[11px] font-medium text-gray-500 text-center ${ROW_GRID}`}
+      className={`hidden md:grid gap-x-1.5 text-[11px] font-medium text-gray-500 text-center ${ROW_GRID}`}
     >
       <span className="text-left">{t('coach.planEditor.exerciseRow.exercise')}</span>
       <span>{t('coach.planEditor.exerciseRow.sets')}</span>

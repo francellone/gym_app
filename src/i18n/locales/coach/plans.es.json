@@ -124,7 +124,8 @@
     "errorSaveChanges": "Error al guardar los cambios",
     "exerciseFallback": "Ejercicio",
     "weeksShort_one": "{{count}} semana",
-    "weeksShort_other": "{{count}} semanas"
+    "weeksShort_other": "{{count}} semanas",
+    "untitled": "Plan sin nombre"
   },
   "progress": {
     "chartDate": "dd/MM",

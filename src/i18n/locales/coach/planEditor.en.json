@@ -236,7 +236,8 @@
     "titlePlaceholder": "E.g. Main {{type}}",
     "notesLabel": "Block technique notes",
     "notesPlaceholder": "Notes for the student...",
-    "titleAndNotes": "Title and notes"
+    "titleAndNotes": "Title and notes",
+    "duplicate": "Duplicate block"
   },
   "orderWarning": {
     "title": "Some blocks should be reordered",
@@ -439,5 +440,31 @@
     "messageLabel": "Invitation message",
     "autoHint": "This is the automatic message: each person sees it in their own language. If you change it, it's shown exactly as you write it.",
     "customHint": "It's shown as is on the person's screen."
+  },
+  "workspace": {
+    "structure": "Plan structure",
+    "emptyDay": "No blocks",
+    "blocks_one": "{{count}} block",
+    "blocks_other": "{{count}} blocks",
+    "exercises_one": "{{count}} exercise",
+    "exercises_other": "{{count}} exercises",
+    "repeats_one": "Runs for {{count}} week.",
+    "repeats_other": "These days repeat unchanged for {{count}} weeks.",
+    "copyDay": "Copy to another day",
+    "copyDayAria": "Copy {{day}} to another day",
+    "copyDayHint": "Add at the end of…",
+    "quickActions": "Quick actions",
+    "duplicateNamed": "Duplicate {{block}}",
+    "save": "Save"
+  },
+  "library": {
+    "title": "Library",
+    "addsTo": "Adds to {{block}}",
+    "addsToNew": "Adds in a new block",
+    "search": "Search exercise…",
+    "tag": "Filter by tag",
+    "add": "Add {{name}}",
+    "empty": "No exercises match that search.",
+    "more": "Show {{count}} more"
   }
 }

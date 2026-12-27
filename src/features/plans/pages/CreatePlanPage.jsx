@@ -1,30 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import CompletionMessageField from '../components/CompletionMessageField'
-import { DaysPerWeekFields, OptionalDayMessageField } from '../components/OptionalDaysField'
+import { DaysPerWeekFields } from '../components/OptionalDaysField'
 import { buildOptionalDays } from '../optionalDays'
 import { isAutoOptionalDayMessage } from '../optionalDayText'
 import { normalizeCompletionMessage } from '../completionMessage'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
-import { ArrowLeft, Save, AlertCircle, Dumbbell, BarChart2, Tag, X } from 'lucide-react'
+import { Dumbbell, BarChart2, Tag, X } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthContext'
 import { startOwnPlan } from '@/features/selfTraining/api'
-import BlockCard from '../components/blocks/BlockCard'
 import { PlanTargetPersonProvider, PlanTargetPersonPicker } from '../PlanTargetPersonContext'
 import {
   ExerciseCatalogProvider,
   useExerciseCatalogData,
 } from '@/features/exercises/ExerciseCatalogContext'
-import AddBlockMenu from '../components/blocks/AddBlockMenu'
-import DayBlocksOrderWarning from '../components/blocks/DayBlocksOrderWarning'
-import {
-  getDynamicSections,
-  emptyBlock,
-  uiExToDBEx,
-  uiBlockToDB,
-  reorderByBlockmate,
-} from '../helpers'
+import { getDynamicSections, uiExToDBEx, uiBlockToDB, reorderByBlockmate } from '../helpers'
 import {
   EVAL_TYPES,
   METHODS,
@@ -33,6 +24,9 @@ import {
   uiEvalExerciseToDB,
 } from '@/features/evaluations/helpers'
 import EvaluationParentPlanField from '../components/EvaluationParentPlanField'
+import PlanEditorHeader from '../components/PlanEditorHeader'
+import PlanWorkspace from '../components/PlanWorkspace'
+import { addBlockTo, copyDayTo, duplicateBlockIn } from '../builder'
 import EvalDaysEditor from '../components/EvalDaysEditor'
 import EvalTypeIcon from '@/features/evaluations/components/EvalTypeIcon'
 
@@ -144,12 +138,8 @@ function CreatePlanPageInner({ selfMode = false }) {
   // ============================================================
   // Helpers de manipulación de bloques
   // ============================================================
-  function addBlock(section, type) {
-    setPlanBlocks((prev) => {
-      const current = prev[section] || []
-      const newBlock = emptyBlock(type, section, current.length)
-      return { ...prev, [section]: [...current, newBlock] }
-    })
+  function addBlock(section, type, exerciseId = null) {
+    setPlanBlocks((prev) => addBlockTo(prev, section, type, exerciseId))
   }
 
   function updateBlock(section, index, patch) {
@@ -379,32 +369,24 @@ function CreatePlanPageInner({ selfMode = false }) {
     plan.has_activation,
     plan.optional_count
   )
-  const activeOptional = dynamicSections.find((s) => s.id === activeSection)?.optional
-  const currentBlocks = planBlocks[activeSection] || []
-
-  // Índice de bloques strength para numerar "Fuerza 1", "Fuerza 2"...
-  const strengthCounts = {}
-  const strengthIndexMap = currentBlocks.map((b) => {
-    if (b.block_type !== 'strength') return 0
-    strengthCounts[activeSection] = strengthCounts[activeSection] || 0
-    const idx = strengthCounts[activeSection]
-    strengthCounts[activeSection] += 1
-    return idx
-  })
 
   return (
-    <div className={`space-y-5 ${isEval ? 'max-w-2xl' : 'max-w-4xl'}`}>
-      <div className="flex items-center gap-3">
-        <button onClick={() => navigate(-1)} className="btn-ghost p-2">
-          <ArrowLeft size={20} />
-        </button>
-        <h1 className="text-2xl font-bold text-gray-900">
-          {selfMode ? t('selfTraining.builder.newTitle') : t('coach.plans.list.newPlan')}
-        </h1>
-      </div>
+    <div
+      className={`space-y-3 pb-8 ${selfMode ? 'max-w-4xl px-4' : '-mt-6'} ${isEval ? 'max-w-2xl' : ''}`}
+    >
+      <PlanEditorHeader
+        eyebrow={selfMode ? t('selfTraining.builder.newTitle') : t('coach.plans.list.newPlan')}
+        title={plan.title || t('coach.plans.form.untitled')}
+        saveLabel={t('coach.planEditor.workspace.save')}
+        saving={loading}
+        error={error}
+        onBack={() => navigate(-1)}
+        onSave={handleSave}
+        topClass={selfMode ? 'top-14' : 'top-16 lg:top-0'}
+      />
 
       {/* Plan info */}
-      <div className="card space-y-4">
+      <div className={`card space-y-4 ${isEval ? '' : 'max-w-4xl'}`}>
         <h2 className="font-semibold text-gray-900">{t('coach.plans.form.infoTitle')}</h2>
 
         {/* Tipo de plan */}
@@ -738,110 +720,36 @@ function CreatePlanPageInner({ selfMode = false }) {
         </div>
       )}
 
-      {/* ============================================================
-           ENTRENAMIENTO: secciones con bloques
-         ============================================================ */}
       {!isEval && (
-        <div className="card space-y-4">
-          <h2 className="font-semibold text-gray-900">{t('coach.plans.form.blocksTitle')}</h2>
-
-          {/* Tabs de secciones */}
-          <div className="flex gap-1 bg-gray-100 p-1 rounded-xl overflow-x-auto">
-            {dynamicSections.map((s) => {
-              const blockCount = (planBlocks[s.id] || []).length
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => setActiveSection(s.id)}
-                  className={`flex-shrink-0 py-2 px-3 text-xs font-medium rounded-lg transition-all whitespace-nowrap ${
-                    activeSection === s.id
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  {s.optional && <span aria-hidden="true">⭐ </span>}
-                  {t(`workout.sections.${s.id}`, { defaultValue: s.label })}
-                  {blockCount > 0 && (
-                    <span className="ml-1 bg-primary-100 text-primary-700 rounded-full px-1.5 text-xs">
-                      {blockCount}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="space-y-3">
-            {activeOptional && (
-              <OptionalDayMessageField
-                dayLetter={activeSection.split('_')[1]?.toUpperCase()}
-                value={plan.optional_messages?.[activeSection] ?? null}
-                onChange={(v) =>
-                  setPlan((p) => ({
-                    ...p,
-                    optional_messages: { ...p.optional_messages, [activeSection]: v },
-                  }))
-                }
-              />
-            )}
-            {currentBlocks.length === 0 && (
-              <p className="text-sm text-gray-400 text-center py-3">
-                {t('coach.plans.form.sectionNoBlocks')}
-              </p>
-            )}
-
-            {currentBlocks.map((block, i) => (
-              <BlockCard
-                key={`${activeSection}-${i}`}
-                block={block}
-                strengthIndexInSection={strengthIndexMap[i]}
-                onUpdate={(patch) => updateBlock(activeSection, i, patch)}
-                onUpdateExercises={(next) => updateBlockExercises(activeSection, i, next)}
-                onRemove={() => removeBlock(activeSection, i)}
-                onMove={(dir) => moveBlock(activeSection, i, dir)}
-                canMoveUp={i > 0}
-                canMoveDown={i < currentBlocks.length - 1}
-              />
-            ))}
-
-            {!dismissedOrderWarnings.has(activeSection) && (
-              <DayBlocksOrderWarning
-                dayBlocks={currentBlocks}
-                onReorderDay={() => reorderSectionStrength(activeSection)}
-                onDismiss={() => dismissOrderWarning(activeSection)}
-              />
-            )}
-
-            <AddBlockMenu onAdd={(type) => addBlock(activeSection, type)} />
-          </div>
-        </div>
+        <PlanWorkspace
+          sections={dynamicSections}
+          planBlocks={planBlocks}
+          activeSection={activeSection}
+          onSelectSection={setActiveSection}
+          durationWeeks={plan.duration_weeks}
+          optionalMessages={plan.optional_messages}
+          onOptionalMessageChange={(section, v) =>
+            setPlan((p) => ({
+              ...p,
+              optional_messages: { ...p.optional_messages, [section]: v },
+            }))
+          }
+          orderWarningDismissed={dismissedOrderWarnings.has(activeSection)}
+          narrow={selfMode}
+          actions={{
+            addBlock,
+            updateBlock,
+            updateExercises: updateBlockExercises,
+            removeBlock,
+            moveBlock,
+            duplicateBlock: (section, index) =>
+              setPlanBlocks((prev) => duplicateBlockIn(prev, section, index)),
+            copyDay: (from, to) => setPlanBlocks((prev) => copyDayTo(prev, from, to)),
+            reorderDay: reorderSectionStrength,
+            dismissOrderWarning,
+          }}
+        />
       )}
-
-      {error && (
-        <div className="flex items-center gap-2 text-red-600 bg-red-50 rounded-xl p-3 text-sm">
-          <AlertCircle size={16} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      <div className="flex gap-3 pb-8">
-        <button onClick={() => navigate(-1)} className="btn-secondary flex-1">
-          {t('common.cancel')}
-        </button>
-        <button
-          onClick={handleSave}
-          disabled={loading}
-          className="btn-primary flex-1 flex items-center justify-center gap-2"
-        >
-          {loading ? (
-            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-          ) : (
-            <>
-              <Save size={16} /> {t('coach.plans.form.savePlan')}
-            </>
-          )}
-        </button>
-      </div>
     </div>
   )
 }
