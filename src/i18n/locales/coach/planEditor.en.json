@@ -235,7 +235,8 @@
     "titleLabel": "Block title (optional)",
     "titlePlaceholder": "E.g. Main {{type}}",
     "notesLabel": "Block technique notes",
-    "notesPlaceholder": "Notes for the student..."
+    "notesPlaceholder": "Notes for the student...",
+    "titleAndNotes": "Title and notes"
   },
   "orderWarning": {
     "title": "Some blocks should be reordered",
@@ -339,7 +340,14 @@
     "pctWeightNote": "Weight prescribed as a percentage · the kilos come from the max.",
     "bodyweightNote": "No-weight exercise · only reps are logged.",
     "notes": "Technique notes",
-    "notesPlaceholder": "Technique cues for the exercise..."
+    "notesPlaceholder": "Technique cues for the exercise...",
+    "load": "Load",
+    "pse": "RPE",
+    "chooseExercise": "Choose an exercise",
+    "moreOptions": "More options",
+    "remove": "Remove exercise",
+    "editPerSet": "Edit values per set",
+    "derivedShort": "≈ {{kg}} kg for {{name}}"
   },
   "circuitBlock": {
     "type": "Circuit type",

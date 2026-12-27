@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import PlanExerciseRow from '../PlanExerciseRow'
+import PlanExerciseRow, { PlanExerciseHeader } from '../PlanExerciseRow'
 import { emptyPlanExercise, inheritFromFirstBlockmate } from '../../helpers'
 
 /**
@@ -72,12 +72,14 @@ export default function StrengthBlockEditor({ block, onUpdateExercises }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {list.length === 0 && (
         <p className="text-xs text-gray-400 text-center py-2">
           {t('coach.planEditor.strengthBlock.empty')}
         </p>
       )}
+
+      {list.length > 0 && <PlanExerciseHeader />}
 
       {list.map((ex, i) => (
         <PlanExerciseRow

@@ -122,7 +122,9 @@
     "errorSavePlan": "Error al guardar el plan",
     "errorLoadPlan": "Error al cargar el plan",
     "errorSaveChanges": "Error al guardar los cambios",
-    "exerciseFallback": "Ejercicio"
+    "exerciseFallback": "Ejercicio",
+    "weeksShort_one": "{{count}} semana",
+    "weeksShort_other": "{{count}} semanas"
   },
   "progress": {
     "chartDate": "dd/MM",

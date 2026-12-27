@@ -235,7 +235,8 @@
     "titleLabel": "Título del bloque (opcional)",
     "titlePlaceholder": "Ej: {{type}} principal",
     "notesLabel": "Notas técnicas del bloque",
-    "notesPlaceholder": "Observaciones para la persona..."
+    "notesPlaceholder": "Observaciones para la persona...",
+    "titleAndNotes": "Título y notas"
   },
   "orderWarning": {
     "title": "Hay bloques que conviene reordenar",
@@ -339,7 +340,14 @@
     "pctWeightNote": "Peso prescripto por porcentaje · los kilos se derivan del máximo.",
     "bodyweightNote": "Ejercicio sin peso · solo se cargan reps.",
     "notes": "Notas técnicas",
-    "notesPlaceholder": "Indicaciones técnicas del ejercicio..."
+    "notesPlaceholder": "Indicaciones técnicas del ejercicio...",
+    "load": "Carga",
+    "pse": "PSE",
+    "chooseExercise": "Elegí un ejercicio",
+    "moreOptions": "Más opciones",
+    "remove": "Quitar ejercicio",
+    "editPerSet": "Editar valores por serie",
+    "derivedShort": "≈ {{kg}} kg para {{name}}"
   },
   "circuitBlock": {
     "type": "Tipo de circuito",

@@ -1,4 +1,5 @@
-import { Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { Trans, useTranslation } from 'react-i18next'
 import {
@@ -14,6 +15,7 @@ import {
   CIRCUIT_TYPES_WITH_ROUND_REST,
 } from '../../helpers'
 import ExercisePicker from '@/features/exercises/components/ExercisePicker'
+import ExerciseThumb from '@/features/exercises/images/ExerciseThumb'
 import { useExerciseCatalog } from '@/features/exercises/ExerciseCatalogContext'
 import { resolvePrescribedWeight } from '@/features/evaluations/oneRm'
 import { formatShortDate } from '@/i18n/dateLocale'
@@ -61,7 +63,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
         <label className="text-xs text-gray-500 mb-1 block">
           {t('coach.planEditor.circuitBlock.type')}
         </label>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5">
           {CIRCUIT_TYPES.map((ct) => (
             <button
               key={ct.key}
@@ -204,7 +206,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
           <label className="text-xs text-gray-500 mb-1 block">
             {t('coach.planEditor.circuitBlock.blockPct')}
           </label>
-          <div className="relative">
+          <UnitField unit="%">
             <input
               type="number"
               min="1"
@@ -215,10 +217,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
               value={block.default_pct_1rm || ''}
               onChange={(e) => onUpdate({ default_pct_1rm: e.target.value })}
             />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 pointer-events-none">
-              %
-            </span>
-          </div>
+          </UnitField>
           <p className="text-[11px] text-gray-500 mt-1 leading-snug">
             <Trans
               i18nKey="coach.planEditor.circuitBlock.blockPctHint"
@@ -271,6 +270,7 @@ function CircuitExerciseRow({ ex, index, total, blockDefaultPct, onUpdate, onRem
   const bold = { b: <strong className="font-semibold" /> }
   const target = usePlanTargetPerson()
   const mode = ex.exercise_mode || 'reps'
+  const [expanded, setExpanded] = useState(false)
 
   // Peso del ejercicio dentro del circuito (antes no existía: el circuito es
   // primo de fuerza, también se carga con peso · ver modelo de 2 ejes).
@@ -297,11 +297,189 @@ function CircuitExerciseRow({ ex, index, total, blockDefaultPct, onUpdate, onRem
         })
       : null
 
+  const name = selectedExercise?.name || t('coach.planEditor.exerciseRow.chooseExercise')
+  const detailOpen = expanded || !ex.exercise_id
+  const cell =
+    'input text-sm text-center px-1 py-1.5 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none'
+
   return (
-    <div className="bg-gray-50 rounded-xl p-2.5 space-y-2">
-      <div className="flex items-start gap-1">
-        <div className="flex-1 space-y-2">
-          {/* Ejercicio (con filtro por etiqueta y alta rápida) */}
+    <div className="bg-gray-50 rounded-xl px-2.5 py-2">
+      <div className="grid grid-cols-3 md:grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_4.5rem_auto] gap-x-1.5 gap-y-2 items-center">
+        <div className="col-span-3 md:col-span-1 flex items-center gap-2 min-w-0">
+          {selectedExercise?.image_path && (
+            <ExerciseThumb
+              path={selectedExercise.image_path}
+              name={selectedExercise.name}
+              size={36}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => setExpanded((o) => !o)}
+            aria-expanded={detailOpen}
+            className={`flex-1 min-w-0 text-left text-sm font-medium leading-snug line-clamp-2 ${selectedExercise ? 'text-gray-900' : 'text-gray-500'}`}
+          >
+            {name}
+          </button>
+        </div>
+        <select
+          className="input text-sm px-1.5 py-1.5"
+          aria-label={`${t('coach.planEditor.circuitBlock.mode')} · ${name}`}
+          value={mode}
+          onChange={(e) => onUpdate({ exercise_mode: e.target.value })}
+        >
+          {EXERCISE_MODES.map((m) => (
+            <option key={m.key} value={m.key}>
+              {t(`coach.planEditor.exerciseModes.${m.key}`)}
+            </option>
+          ))}
+        </select>
+        {mode === 'time' ? (
+          <UnitField unit="s">
+            <input
+              type="number"
+              min="0"
+              className={`${cell} pr-5`}
+              placeholder="30"
+              aria-label={`${t('coach.planEditor.circuitBlock.durationSeconds')} · ${name}`}
+              title={t('coach.planEditor.circuitBlock.durationSeconds')}
+              value={ex.duration_seconds || ''}
+              onChange={(e) => onUpdate({ duration_seconds: e.target.value })}
+            />
+          </UnitField>
+        ) : (
+          <input
+            className={cell}
+            placeholder="10"
+            aria-label={`${t('coach.planEditor.exerciseRow.reps')} · ${name}`}
+            title={t('coach.planEditor.exerciseRow.reps')}
+            value={(ex.suggested_reps_array || [''])[0] || ''}
+            onChange={(e) => onUpdate({ suggested_reps_array: [e.target.value] })}
+          />
+        )}
+        {isPct1rm ? (
+          <div className="relative">
+            <input
+              type="number"
+              min="1"
+              max="200"
+              step="1"
+              className={`${cell} pr-5`}
+              placeholder={blockDefaultPct || '50'}
+              aria-label={`${t('coach.planEditor.exerciseRow.pctOfMax')} · ${name}`}
+              title={
+                blockDefaultPct
+                  ? t('coach.planEditor.circuitBlock.fromBlock', { pct: blockDefaultPct })
+                  : t('coach.planEditor.exerciseRow.pctOfMax')
+              }
+              value={ex.pct_1rm ?? ''}
+              onChange={(e) => onUpdate({ pct_1rm: e.target.value })}
+            />
+            <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none">
+              %
+            </span>
+          </div>
+        ) : showWeightInput ? (
+          <UnitField unit="kg">
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              className={`${cell} pr-5`}
+              placeholder="–"
+              aria-label={`${t('coach.planEditor.exerciseRow.weightKg')} · ${name}`}
+              title={t('coach.planEditor.exerciseRow.weightKg')}
+              value={(ex.suggested_weights_array || [''])[0] || ''}
+              onChange={(e) => onUpdate({ suggested_weights_array: [e.target.value] })}
+            />
+          </UnitField>
+        ) : (
+          <span
+            className="block text-center text-sm text-gray-500"
+            title={t('coach.planEditor.circuitBlock.bodyweightNote')}
+          >
+            —
+          </span>
+        )}
+        <div className="col-span-3 md:col-span-1 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => onMove(-1)}
+            disabled={index === 0}
+            aria-label={t('coach.planEditor.blockCard.moveUp')}
+            className="p-1.5 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-30"
+          >
+            <ArrowUp size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => onMove(1)}
+            disabled={index === total - 1}
+            aria-label={t('coach.planEditor.blockCard.moveDown')}
+            className="p-1.5 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-30"
+          >
+            <ArrowDown size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpanded((o) => !o)}
+            aria-expanded={detailOpen}
+            aria-label={t('coach.planEditor.exerciseRow.moreOptions')}
+            title={t('coach.planEditor.exerciseRow.moreOptions')}
+            className="p-1.5 text-gray-500 hover:bg-gray-100 rounded"
+          >
+            {detailOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={t('coach.planEditor.exerciseRow.remove')}
+            className="p-1.5 text-red-400 hover:bg-red-50 rounded"
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* Con cuánto viene esta persona en este ejercicio */}
+      <StudentExerciseHistoryLine exerciseId={ex.exercise_id} compact />
+      {isPct1rm &&
+        (previewWeight ? (
+          <p className="text-[11px] leading-snug">
+            {previewWeight.status === 'derived' ? (
+              <span className="text-emerald-700">
+                <Trans
+                  i18nKey="coach.planEditor.pctPreview.derived"
+                  values={{
+                    name: target.studentName,
+                    kg: previewWeight.kg,
+                    pct: previewWeight.pct,
+                    oneRm: previewWeight.oneRm,
+                    date: formatShortDate(previewWeight.oneRmDate),
+                  }}
+                  components={bold}
+                />
+              </span>
+            ) : previewWeight.status === 'missing_1rm' ? (
+              <span className="text-amber-800">
+                {t('coach.planEditor.pctPreview.missing1rmShort', { name: target.studentName })}
+              </span>
+            ) : (
+              <span className="text-amber-800">
+                {t('coach.planEditor.pctPreview.missingPctCircuit')}
+              </span>
+            )}
+          </p>
+        ) : (
+          <p className="text-[11px] text-amber-700 leading-snug">
+            {inheritedPct
+              ? t('coach.planEditor.pctPreview.autoKg', { pct: inheritedPct })
+              : t('coach.planEditor.pctPreview.missingPctCircuit')}
+          </p>
+        ))}
+
+      {detailOpen && (
+        <div className="mt-3 pt-3 border-t border-linea space-y-2">
           <ExercisePicker
             value={ex.exercise_id || ''}
             onChange={(id) => onUpdate({ exercise_id: id })}
@@ -309,183 +487,45 @@ function CircuitExerciseRow({ ex, index, total, blockDefaultPct, onUpdate, onRem
             placeholder={t('coach.planEditor.circuitBlock.selectExercise')}
             size="xs"
           />
-          {/* Con cuánto viene esta persona en este ejercicio */}
-          <StudentExerciseHistoryLine exerciseId={ex.exercise_id} compact />
-
-          {/* Tipo (reps/tiempo) + valor */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-[11px] text-gray-500 mb-0.5 block">
-                {t('coach.planEditor.circuitBlock.mode')}
-              </label>
-              <select
-                className="input text-sm"
-                value={mode}
-                onChange={(e) => onUpdate({ exercise_mode: e.target.value })}
-              >
-                {EXERCISE_MODES.map((m) => (
-                  <option key={m.key} value={m.key}>
-                    {t(`coach.planEditor.exerciseModes.${m.key}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {mode === 'time' ? (
-              <div>
-                <label className="text-[11px] text-gray-500 mb-0.5 block">
-                  {t('coach.planEditor.circuitBlock.durationSeconds')}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  className="input text-sm"
-                  placeholder="30"
-                  value={ex.duration_seconds || ''}
-                  onChange={(e) => onUpdate({ duration_seconds: e.target.value })}
-                />
-              </div>
-            ) : (
-              <div>
-                <label className="text-[11px] text-gray-500 mb-0.5 block">
-                  {t('coach.planEditor.exerciseRow.reps')}
-                </label>
-                <input
-                  className="input text-sm"
-                  placeholder="10"
-                  value={(ex.suggested_reps_array || [''])[0] || ''}
-                  onChange={(e) => onUpdate({ suggested_reps_array: [e.target.value] })}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Modo de peso + valor (kg o % del máximo) */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-[11px] text-gray-500 mb-0.5 block">
-                {t('coach.planEditor.circuitBlock.weight')}
-              </label>
-              <select
-                className="input text-sm"
-                value={ex.weight_mode ?? ''}
-                onChange={(e) => onUpdate({ weight_mode: e.target.value || null })}
-              >
-                <option value="">
-                  {selectedExercise
-                    ? t('coach.planEditor.weightModes.inheritWith', {
-                        mode: t(
-                          `coach.planEditor.weightModes.${WEIGHT_MODE_BY_KEY[selectedExercise.default_weight_mode] ? selectedExercise.default_weight_mode : 'with_weight'}.short`
-                        ),
-                      })
-                    : t('coach.planEditor.weightModes.inherit')}
+          <div>
+            <label className="text-[11px] text-gray-500 mb-0.5 block">
+              {t('coach.planEditor.circuitBlock.weight')}
+            </label>
+            <select
+              className="input text-sm"
+              value={ex.weight_mode ?? ''}
+              onChange={(e) => onUpdate({ weight_mode: e.target.value || null })}
+            >
+              <option value="">
+                {selectedExercise
+                  ? t('coach.planEditor.weightModes.inheritWith', {
+                      mode: t(
+                        `coach.planEditor.weightModes.${WEIGHT_MODE_BY_KEY[selectedExercise.default_weight_mode] ? selectedExercise.default_weight_mode : 'with_weight'}.short`
+                      ),
+                    })
+                  : t('coach.planEditor.weightModes.inherit')}
+              </option>
+              {(target.basic ? WEIGHT_MODES_LOGGABLE : WEIGHT_MODES).map((m) => (
+                <option key={m.key} value={m.key}>
+                  {t(`coach.planEditor.weightModes.${m.key}.short`)}
                 </option>
-                {(target.basic ? WEIGHT_MODES_LOGGABLE : WEIGHT_MODES).map((m) => (
-                  <option key={m.key} value={m.key}>
-                    {t(`coach.planEditor.weightModes.${m.key}.short`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {isPct1rm ? (
-              <div>
-                <label className="text-[11px] text-gray-500 mb-0.5 block">
-                  {t('coach.planEditor.exerciseRow.pctOfMax')}
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="200"
-                  step="1"
-                  className="input text-sm"
-                  placeholder={
-                    blockDefaultPct
-                      ? t('coach.planEditor.circuitBlock.fromBlock', { pct: blockDefaultPct })
-                      : '50'
-                  }
-                  value={ex.pct_1rm ?? ''}
-                  onChange={(e) => onUpdate({ pct_1rm: e.target.value })}
-                />
-              </div>
-            ) : showWeightInput ? (
-              <div>
-                <label className="text-[11px] text-gray-500 mb-0.5 block">
-                  {t('coach.planEditor.exerciseRow.weightKg')}
-                </label>
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  className="input text-sm"
-                  placeholder="kg"
-                  value={(ex.suggested_weights_array || [''])[0] || ''}
-                  onChange={(e) => onUpdate({ suggested_weights_array: [e.target.value] })}
-                />
-              </div>
-            ) : (
-              <div className="flex items-end">
-                <p className="text-[11px] text-emerald-600 pb-2">
-                  {t('coach.planEditor.circuitBlock.bodyweightNote')}
-                </p>
-              </div>
-            )}
+              ))}
+            </select>
           </div>
-          {isPct1rm &&
-            (previewWeight ? (
-              <p className="text-[11px] leading-snug">
-                {previewWeight.status === 'derived' ? (
-                  <span className="text-emerald-700">
-                    <Trans
-                      i18nKey="coach.planEditor.pctPreview.derived"
-                      values={{
-                        name: target.studentName,
-                        kg: previewWeight.kg,
-                        pct: previewWeight.pct,
-                        oneRm: previewWeight.oneRm,
-                        date: formatShortDate(previewWeight.oneRmDate),
-                      }}
-                      components={bold}
-                    />
-                  </span>
-                ) : previewWeight.status === 'missing_1rm' ? (
-                  <span className="text-amber-800">
-                    {t('coach.planEditor.pctPreview.missing1rmShort', { name: target.studentName })}
-                  </span>
-                ) : (
-                  <span className="text-amber-800">
-                    {t('coach.planEditor.pctPreview.missingPctCircuit')}
-                  </span>
-                )}
-              </p>
-            ) : (
-              <p className="text-[11px] text-amber-700 leading-snug">
-                {inheritedPct
-                  ? t('coach.planEditor.pctPreview.autoKg', { pct: inheritedPct })
-                  : t('coach.planEditor.pctPreview.missingPctCircuit')}
-              </p>
-            ))}
         </div>
+      )}
+    </div>
+  )
+}
 
-        {/* Controles laterales */}
-        <div className="flex flex-col gap-0.5 flex-shrink-0 pt-1">
-          <button
-            onClick={() => onMove(-1)}
-            disabled={index === 0}
-            className="p-1 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-30"
-          >
-            <ArrowUp size={12} />
-          </button>
-          <button
-            onClick={() => onMove(1)}
-            disabled={index === total - 1}
-            className="p-1 text-gray-400 hover:bg-gray-100 rounded disabled:opacity-30"
-          >
-            <ArrowDown size={12} />
-          </button>
-          <button onClick={onRemove} className="p-1 text-red-400 hover:bg-red-50 rounded">
-            <Trash2 size={12} />
-          </button>
-        </div>
-      </div>
+// La unidad va adentro del campo: el renglón no lleva títulos de columna.
+function UnitField({ unit, children }) {
+  return (
+    <div className="relative">
+      {children}
+      <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none">
+        {unit}
+      </span>
     </div>
   )
 }

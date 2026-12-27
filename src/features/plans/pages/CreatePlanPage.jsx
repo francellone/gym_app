@@ -393,7 +393,7 @@ function CreatePlanPageInner({ selfMode = false }) {
   })
 
   return (
-    <div className="space-y-5 max-w-2xl">
+    <div className={`space-y-5 ${isEval ? 'max-w-2xl' : 'max-w-4xl'}`}>
       <div className="flex items-center gap-3">
         <button onClick={() => navigate(-1)} className="btn-ghost p-2">
           <ArrowLeft size={20} />
@@ -792,9 +792,8 @@ function CreatePlanPageInner({ selfMode = false }) {
 
             {currentBlocks.map((block, i) => (
               <BlockCard
-                key={i}
+                key={`${activeSection}-${i}`}
                 block={block}
-                blockIndexInSection={i}
                 strengthIndexInSection={strengthIndexMap[i]}
                 onUpdate={(patch) => updateBlock(activeSection, i, patch)}
                 onUpdateExercises={(next) => updateBlockExercises(activeSection, i, next)}

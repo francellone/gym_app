@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Trash2, ArrowUp, ArrowDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useExerciseCatalog } from '@/features/exercises/ExerciseCatalogContext'
 import { blockDisplayTitle, blockTypeIcon, blockTypeLabel } from '../../helpers'
 
 import StrengthBlockEditor from './StrengthBlockEditor'
@@ -13,7 +14,6 @@ import CircuitBlockEditor from './CircuitBlockEditor'
  */
 export default function BlockCard({
   block,
-  blockIndexInSection, // orden dentro de la sección (para default open del primero)
   strengthIndexInSection, // índice cuántico entre bloques de fuerza en la sección
   onUpdate, // (patch) => void
   onUpdateExercises, // (nextExercises) => void
@@ -21,14 +21,33 @@ export default function BlockCard({
   onMove, // (direction: -1 | 1) => void
   canMoveUp,
   canMoveDown,
-  defaultOpen = false,
 }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(defaultOpen || blockIndexInSection === 0)
+  const { exercises } = useExerciseCatalog()
+  // Fuerza arranca abierto: con un renglón por ejercicio se ve el día entero.
+  // Circuito y aeróbico tienen más configuración: los ya guardados arrancan
+  // plegados con su resumen, los nuevos abiertos para completarlos.
+  const [open, setOpen] = useState((block.block_type || 'strength') === 'strength' || !block.id)
+  const [metaOpen, setMetaOpen] = useState(false)
   const typeLabel = blockTypeLabel(block.block_type || 'strength', t)
   const title = blockDisplayTitle(block, strengthIndexInSection, t)
 
   const exCount = block.exercises?.length || 0
+  const exNames = (block.exercises || [])
+    .map((e) => exercises.find((x) => x.id === e.exercise_id)?.name)
+    .filter(Boolean)
+    .join(', ')
+  const detail =
+    block.block_type === 'aerobic'
+      ? [
+          block.aerobic_format && t(`workout.aerobicFormats.${block.aerobic_format}`),
+          block.aerobic_total_minutes && `${block.aerobic_total_minutes} min`,
+          block.aerobic_zone,
+          exNames,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : exNames
 
   return (
     <div className="rounded-2xl border-2 border-gray-200 bg-white overflow-hidden">
@@ -45,6 +64,7 @@ export default function BlockCard({
               {typeLabel}
               {exCount > 0 && t('coach.planEditor.blockCard.exercisesCount', { count: exCount })}
             </p>
+            {!open && detail && <p className="text-xs text-gray-500 truncate">{detail}</p>}
           </div>
           {open ? (
             <ChevronUp size={16} className="text-gray-400 flex-shrink-0" />
@@ -84,19 +104,6 @@ export default function BlockCard({
       {/* Body */}
       {open && (
         <div className="p-3 space-y-3">
-          {/* Título opcional del bloque */}
-          <div>
-            <label className="text-xs text-gray-500 mb-1 block">
-              {t('coach.planEditor.blockCard.titleLabel')}
-            </label>
-            <input
-              className="input text-sm"
-              placeholder={t('coach.planEditor.blockCard.titlePlaceholder', { type: typeLabel })}
-              value={block.title || ''}
-              onChange={(e) => onUpdate({ title: e.target.value })}
-            />
-          </div>
-
           {block.block_type === 'strength' && (
             <StrengthBlockEditor
               block={block}
@@ -121,19 +128,51 @@ export default function BlockCard({
             />
           )}
 
-          {/* Notas técnicas del bloque */}
-          <div>
-            <label className="text-xs text-gray-500 mb-1 block">
-              {t('coach.planEditor.blockCard.notesLabel')}
-            </label>
-            <textarea
-              className="input text-sm resize-none"
-              rows={2}
-              placeholder={t('coach.planEditor.blockCard.notesPlaceholder')}
-              value={block.notes || ''}
-              onChange={(e) => onUpdate({ notes: e.target.value })}
-            />
-          </div>
+          {/* Título y notas: se tocan poco, van plegados con la nota a la vista */}
+          <button
+            type="button"
+            onClick={() => setMetaOpen((o) => !o)}
+            aria-expanded={metaOpen}
+            className="w-full flex items-center gap-1.5 py-1 text-xs text-gray-500 text-left"
+          >
+            {metaOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            <span className="flex-shrink-0 font-medium">
+              {t('coach.planEditor.blockCard.titleAndNotes')}
+            </span>
+            {!metaOpen && block.notes && <span className="truncate">· {block.notes}</span>}
+          </button>
+          {metaOpen && (
+            <div className="space-y-3">
+              {/* Título opcional del bloque */}
+              <div>
+                <label className="text-xs text-gray-500 mb-1 block">
+                  {t('coach.planEditor.blockCard.titleLabel')}
+                </label>
+                <input
+                  className="input text-sm"
+                  placeholder={t('coach.planEditor.blockCard.titlePlaceholder', {
+                    type: typeLabel,
+                  })}
+                  value={block.title || ''}
+                  onChange={(e) => onUpdate({ title: e.target.value })}
+                />
+              </div>
+
+              {/* Notas técnicas del bloque */}
+              <div>
+                <label className="text-xs text-gray-500 mb-1 block">
+                  {t('coach.planEditor.blockCard.notesLabel')}
+                </label>
+                <textarea
+                  className="input text-sm resize-none"
+                  rows={2}
+                  placeholder={t('coach.planEditor.blockCard.notesPlaceholder')}
+                  value={block.notes || ''}
+                  onChange={(e) => onUpdate({ notes: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

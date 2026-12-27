@@ -1,9 +1,10 @@
 import { cascadeSetValue } from '../seriesCascade'
 import { useState } from 'react'
 import { format } from 'date-fns'
-import { Trash2, Info } from 'lucide-react'
+import { ChevronDown, ChevronUp, Info, Trash2 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import ExercisePicker from '@/features/exercises/components/ExercisePicker'
+import ExerciseThumb from '@/features/exercises/images/ExerciseThumb'
 import { resolvePrescribedWeight } from '@/features/evaluations/oneRm'
 import { formatShortDate } from '@/i18n/dateLocale'
 import { usePlanTargetPerson } from '../PlanTargetPersonContext'
@@ -22,6 +23,15 @@ import {
   getEffectivePct1rm,
 } from '../helpers'
 
+// Columnas en compu: ejercicio, series, reps, carga, descanso, PSE y acciones.
+const ROW_GRID =
+  'md:grid-cols-[minmax(0,1fr)_3.25rem_4.5rem_4.5rem_4.75rem_4rem_4.25rem] lg:grid-cols-[minmax(0,1fr)_3.25rem_4.5rem_4.5rem_4.75rem_8.5rem_4.25rem]'
+
+// 'Muy duro (7-9)' → '7-9', para que entre en la columna.
+function pseRange(option) {
+  return option.match(/\(([^)]+)\)/)?.[1] || option
+}
+
 // Devuelve true si el array tiene más de un valor único no vacío
 // → indica que el ejercicio fue cargado en modo "diferencial por serie".
 function hasVariation(arr) {
@@ -31,7 +41,9 @@ function hasVariation(arr) {
 }
 
 /**
- * Fila de ejercicio dentro del editor de plan.
+ * Ejercicio de fuerza dentro del editor de plan: un renglón con lo que se
+ * carga siempre y un detalle plegado con el resto (ejercicio, letra, modo de
+ * peso, valores por serie y notas).
  * Props:
  *  - ex: datos del ejercicio en el plan (UI format)
  *  - index: índice en el array de sección
@@ -52,6 +64,7 @@ export default function PlanExerciseRow({
   const { t } = useTranslation()
   const { exercises, exerciseTags, tagAssignments } = useExerciseCatalog()
   const target = usePlanTargetPerson()
+  const [expanded, setExpanded] = useState(false)
   const setsCount = parseInt(ex.suggested_sets) || 0
 
   // Ejercicio del catálogo seleccionado (para conocer sus defaults)
@@ -205,10 +218,204 @@ export default function PlanExerciseRow({
         .filter(Boolean)
     : []
 
+  const actions = (
+    <div className="flex items-center justify-end">
+      <button
+        type="button"
+        onClick={() => setExpanded((o) => !o)}
+        aria-expanded={expanded || !ex.exercise_id}
+        aria-label={t('coach.planEditor.exerciseRow.moreOptions')}
+        title={t('coach.planEditor.exerciseRow.moreOptions')}
+        className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg"
+      >
+        {expanded || !ex.exercise_id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+      </button>
+      <button
+        type="button"
+        onClick={() => onRemove(index)}
+        aria-label={t('coach.planEditor.exerciseRow.remove')}
+        title={t('coach.planEditor.exerciseRow.remove')}
+        className="p-2 text-red-400 hover:bg-red-50 rounded-lg"
+      >
+        <Trash2 size={16} />
+      </button>
+    </div>
+  )
+
+  const name = selectedExercise?.name || t('coach.planEditor.exerciseRow.chooseExercise')
+  // Sin ejercicio elegido el detalle queda abierto: ahí está el selector. Al
+  // elegirlo se pliega solo y queda el renglón.
+  const detailOpen = expanded || !ex.exercise_id
+  const cell =
+    'input text-sm text-center px-1 py-1.5 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none'
+  const perSetSummary = (arr) =>
+    Array.from({ length: setsCount }, (_, i) => (arr || [])[i] || '–').join('/')
+
   return (
-    <div className="bg-gray-50 rounded-xl p-3 space-y-3">
-      <div className="flex items-start gap-2">
-        <div className="flex-1 space-y-3">
+    <div className="bg-gray-50 rounded-xl px-2.5 py-2">
+      {/* Renglón: lo que se toca siempre */}
+      <div
+        className={`grid grid-cols-[2.5rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.1fr)_3.25rem] gap-x-1.5 gap-y-2 items-center ${ROW_GRID}`}
+      >
+        <div className="col-span-5 md:col-span-1 flex items-center gap-2 min-w-0">
+          {ex.block_letter && (
+            <span className="flex-shrink-0 w-7 text-center text-xs font-bold text-primary-700">
+              {ex.block_letter}
+              {ex.block_number}
+            </span>
+          )}
+          {selectedExercise?.image_path && (
+            <ExerciseThumb
+              path={selectedExercise.image_path}
+              name={selectedExercise.name}
+              size={36}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => setExpanded((o) => !o)}
+            aria-expanded={detailOpen}
+            className="flex-1 min-w-0 text-left"
+          >
+            <span
+              className={`text-sm font-medium leading-snug line-clamp-2 ${selectedExercise ? 'text-gray-900' : 'text-gray-500'}`}
+            >
+              {name}
+            </span>
+            {effectiveUnilateral && (
+              <span className="block text-[11px] text-violet-600">
+                {t('coach.planEditor.exerciseRow.repsPerSide')}
+              </span>
+            )}
+            {ex.extra_notes && !detailOpen && (
+              <span className="block text-[11px] text-gray-500 truncate">{ex.extra_notes}</span>
+            )}
+          </button>
+          <div className="md:hidden">{actions}</div>
+        </div>
+
+        <RowCell label={t('coach.planEditor.exerciseRow.sets')}>
+          <input
+            type="number"
+            min="0"
+            max="20"
+            className={cell}
+            placeholder="3"
+            aria-label={`${t('coach.planEditor.exerciseRow.sets')} · ${name}`}
+            value={ex.suggested_sets}
+            onChange={(e) => handleSetsChange(e.target.value)}
+          />
+        </RowCell>
+        <RowCell label={t('coach.planEditor.exerciseRow.reps')}>
+          {differential && setsCount > 0 ? (
+            <PerSetButton
+              label={t('coach.planEditor.exerciseRow.editPerSet')}
+              onClick={() => setExpanded(true)}
+            >
+              {perSetSummary(ex.suggested_reps_array)}
+            </PerSetButton>
+          ) : (
+            <input
+              className={cell}
+              placeholder="10"
+              aria-label={`${repsLabel} · ${name}`}
+              value={(ex.suggested_reps_array || [])[0] || ''}
+              onChange={(e) => handleSimpleRepChange(e.target.value)}
+            />
+          )}
+        </RowCell>
+        <RowCell label={t('coach.planEditor.exerciseRow.load')}>
+          {isPct1rm ? (
+            <div className="relative">
+              <input
+                type="number"
+                min="1"
+                max="200"
+                step="1"
+                className={`${cell} pr-4`}
+                placeholder="70"
+                aria-label={`${t('coach.planEditor.exerciseRow.pctOfMax')} · ${name}`}
+                value={ex.pct_1rm ?? ''}
+                onChange={(e) => onUpdate(index, 'pct_1rm', e.target.value)}
+              />
+              <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none">
+                %
+              </span>
+            </div>
+          ) : !showWeightInputs ? (
+            <span
+              className="block text-center text-sm text-gray-500"
+              title={t('coach.planEditor.exerciseRow.bodyweightNote')}
+            >
+              —
+            </span>
+          ) : differential && setsCount > 0 ? (
+            <PerSetButton
+              label={t('coach.planEditor.exerciseRow.editPerSet')}
+              onClick={() => setExpanded(true)}
+            >
+              {perSetSummary(ex.suggested_weights_array)}
+            </PerSetButton>
+          ) : (
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              className={cell}
+              placeholder="kg"
+              aria-label={`${t('coach.planEditor.exerciseRow.weightKg')} · ${name}`}
+              value={(ex.suggested_weights_array || [])[0] || ''}
+              onChange={(e) => handleSimpleWeightChange(e.target.value)}
+            />
+          )}
+        </RowCell>
+        <RowCell label={t('coach.planEditor.exerciseRow.rest')}>
+          <input
+            className={cell}
+            placeholder="1m 30s"
+            aria-label={`${t('coach.planEditor.exerciseRow.rest')} · ${name}`}
+            value={ex.rest_time}
+            onChange={(e) => onUpdate(index, 'rest_time', e.target.value)}
+          />
+        </RowCell>
+        <RowCell label={t('coach.planEditor.exerciseRow.pse')}>
+          <select
+            className="input text-sm px-1 py-1.5"
+            aria-label={`${t('coach.planEditor.exerciseRow.suggestedPse')} · ${name}`}
+            value={ex.suggested_pse}
+            onChange={(e) => onUpdate(index, 'suggested_pse', e.target.value)}
+          >
+            <option value="">–</option>
+            {PSE_OPTIONS.map((p) => (
+              <option key={p} value={p}>
+                {pseRange(p)} ·{' '}
+                {t(`workout.suggestedPseValue.${PSE_OPTION_KEY[p]}`).replace(/\s*\(.*\)$/, '')}
+              </option>
+            ))}
+          </select>
+        </RowCell>
+        <div className="hidden md:block">{actions}</div>
+      </div>
+
+      {/* Contexto de la persona elegida: siempre a la vista, es para prescribir */}
+      <StudentExerciseHistoryLine exerciseId={ex.exercise_id} />
+      {!detailOpen && previewWeight?.status === 'derived' && (
+        <p className="text-[11px] text-emerald-700 mt-0.5">
+          {t('coach.planEditor.exerciseRow.derivedShort', {
+            kg: previewWeight.kg,
+            name: target.studentName,
+          })}
+        </p>
+      )}
+      {!detailOpen && previewWeight?.status === 'missing_1rm' && (
+        <p className="text-[11px] text-amber-800 mt-0.5">
+          {t('coach.planEditor.pctPreview.missing1rmShort', { name: target.studentName })}
+        </p>
+      )}
+
+      {/* Detalle: lo que se toca de vez en cuando */}
+      {detailOpen && (
+        <div className="mt-3 pt-3 border-t border-linea space-y-3">
           {/* Filtro de etiqueta + selector de ejercicio + bloque */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="sm:col-span-2">
@@ -233,8 +440,6 @@ export default function PlanExerciseRow({
                   </div>
                 )}
               </ExercisePicker>
-              {/* Con cuánto viene esta persona en este ejercicio */}
-              <StudentExerciseHistoryLine exerciseId={ex.exercise_id} />
             </div>
 
             {/* Bloque */}
@@ -345,36 +550,12 @@ export default function PlanExerciseRow({
           {/* Configuración del %RM (solo si el modo de peso es '% del máximo') */}
           {isPct1rm && (
             <div className="bg-amber-50 border border-amber-100 rounded-xl p-2.5 space-y-2">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[11px] text-amber-800 font-semibold mb-1 block">
-                    {t('coach.planEditor.exerciseRow.pctOfMax')}
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min="1"
-                      max="200"
-                      step="1"
-                      className="input text-sm pr-7"
-                      placeholder="70"
-                      value={ex.pct_1rm ?? ''}
-                      onChange={(e) => onUpdate(index, 'pct_1rm', e.target.value)}
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 pointer-events-none">
-                      %
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  <ExercisePicker
-                    value={ex.rm_reference_exercise_id || ''}
-                    onChange={(id) => onUpdate(index, 'rm_reference_exercise_id', id || null)}
-                    label={t('coach.planEditor.exerciseRow.refExerciseLabel')}
-                    placeholder={t('coach.planEditor.exerciseRow.refExercisePlaceholder')}
-                  />
-                </div>
-              </div>
+              <ExercisePicker
+                value={ex.rm_reference_exercise_id || ''}
+                onChange={(id) => onUpdate(index, 'rm_reference_exercise_id', id || null)}
+                label={t('coach.planEditor.exerciseRow.refExerciseLabel')}
+                placeholder={t('coach.planEditor.exerciseRow.refExercisePlaceholder')}
+              />
               {previewWeight && (
                 <div className="rounded-lg bg-white border border-amber-200 px-2 py-1.5 text-[11px] leading-snug">
                   {previewWeight.status === 'derived' && (
@@ -447,52 +628,6 @@ export default function PlanExerciseRow({
             </div>
           )}
 
-          {/* Series, descanso, PSE */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">
-                {t('coach.planEditor.exerciseRow.sets')}
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="20"
-                className="input text-sm"
-                placeholder="3"
-                value={ex.suggested_sets}
-                onChange={(e) => handleSetsChange(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">
-                {t('coach.planEditor.exerciseRow.rest')}
-              </label>
-              <input
-                className="input text-sm"
-                placeholder="1m 30s"
-                value={ex.rest_time}
-                onChange={(e) => onUpdate(index, 'rest_time', e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">
-                {t('coach.planEditor.exerciseRow.suggestedPse')}
-              </label>
-              <select
-                className="input text-sm"
-                value={ex.suggested_pse}
-                onChange={(e) => onUpdate(index, 'suggested_pse', e.target.value)}
-              >
-                <option value="">{t('coach.planEditor.exerciseRow.unspecified')}</option>
-                {PSE_OPTIONS.map((p) => (
-                  <option key={p} value={p}>
-                    {t(`workout.suggestedPseValue.${PSE_OPTION_KEY[p]}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
           {/* Reps + Peso (modo simple o diferencial) */}
           {setsCount > 0 && (
             <div>
@@ -522,38 +657,7 @@ export default function PlanExerciseRow({
                 </label>
               </div>
 
-              {!differential ? (
-                /* Modo simple: un solo input de reps + peso (oculto si BW) */
-                <div className={`grid gap-1.5 ${showWeightInputs ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                  <div>
-                    <div className="text-[10px] text-center text-gray-500 font-semibold uppercase tracking-wide mb-1">
-                      {repsLabel}
-                    </div>
-                    <input
-                      className="input text-sm text-center"
-                      placeholder="10"
-                      value={(ex.suggested_reps_array || [])[0] || ''}
-                      onChange={(e) => handleSimpleRepChange(e.target.value)}
-                    />
-                  </div>
-                  {showWeightInputs && (
-                    <div>
-                      <div className="text-[10px] text-center text-gray-500 font-semibold uppercase tracking-wide mb-1">
-                        {t('coach.planEditor.exerciseRow.weightKg')}
-                      </div>
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        className="input text-sm text-center"
-                        placeholder="kg"
-                        value={(ex.suggested_weights_array || [])[0] || ''}
-                        onChange={(e) => handleSimpleWeightChange(e.target.value)}
-                      />
-                    </div>
-                  )}
-                </div>
-              ) : (
+              {differential && (
                 <>
                   {/* Encabezados de columna */}
                   <div
@@ -628,15 +732,55 @@ export default function PlanExerciseRow({
             />
           </div>
         </div>
-
-        {/* Botón eliminar */}
-        <button
-          onClick={() => onRemove(index)}
-          className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg flex-shrink-0 mt-6"
-        >
-          <Trash2 size={16} />
-        </button>
-      </div>
+      )}
     </div>
+  )
+}
+
+/** Títulos de las columnas; en el celular cada campo lleva el suyo. */
+export function PlanExerciseHeader() {
+  const { t } = useTranslation()
+  return (
+    <div
+      aria-hidden="true"
+      className={`hidden md:grid gap-x-1.5 px-2.5 text-[11px] font-medium text-gray-500 text-center ${ROW_GRID}`}
+    >
+      <span className="text-left">{t('coach.planEditor.exerciseRow.exercise')}</span>
+      <span>{t('coach.planEditor.exerciseRow.sets')}</span>
+      <span>{t('coach.planEditor.exerciseRow.reps')}</span>
+      <span>{t('coach.planEditor.exerciseRow.load')}</span>
+      <span>{t('coach.planEditor.exerciseRow.rest')}</span>
+      <span>{t('coach.planEditor.exerciseRow.pse')}</span>
+      <span />
+    </div>
+  )
+}
+
+function RowCell({ label, children }) {
+  return (
+    <div className="min-w-0">
+      <span
+        aria-hidden="true"
+        className="md:hidden block text-[10px] text-center text-gray-500 mb-0.5"
+      >
+        {label}
+      </span>
+      {children}
+    </div>
+  )
+}
+
+// Con valores distintos por serie el renglón muestra el resumen y lleva al detalle.
+function PerSetButton({ label, onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={`${label}: ${children}`}
+      className="w-full py-1.5 text-xs text-center text-primary-700 truncate tabular-nums"
+    >
+      {children}
+    </button>
   )
 }

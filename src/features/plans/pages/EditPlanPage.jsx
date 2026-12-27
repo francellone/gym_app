@@ -8,7 +8,17 @@ import { normalizeCompletionMessage } from '../completionMessage'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/features/auth/AuthContext'
-import { ArrowLeft, Save, AlertCircle, Dumbbell, BarChart2, Tag, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  Save,
+  AlertCircle,
+  Dumbbell,
+  BarChart2,
+  Tag,
+  X,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react'
 import BlockCard from '../components/blocks/BlockCard'
 import {
   PlanTargetPersonProvider,
@@ -75,7 +85,7 @@ function EditPlanPageInner({ selfMode = false }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const { exercises } = useExerciseCatalog()
-  const { setStudentId: setTargetStudentId } = usePlanTargetPerson()
+  const { setStudentId: setTargetStudentId, studentName: targetStudentName } = usePlanTargetPerson()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -107,6 +117,9 @@ function EditPlanPageInner({ selfMode = false }) {
   // { day_a: [block, block], day_b: [block], ... }
   const [planBlocks, setPlanBlocks] = useState({})
   const [activeSection, setActiveSection] = useState('day_a')
+  // Al editar casi siempre se viene por los ejercicios: los datos generales
+  // arrancan plegados con un resumen (en evaluaciones quedan a la vista).
+  const [infoOpen, setInfoOpen] = useState(false)
 
   // Evaluaciones exercise-based (doc 38): ejercicios por día.
   const [evalDays, setEvalDays] = useState({ day_a: [] })
@@ -495,6 +508,7 @@ function EditPlanPageInner({ selfMode = false }) {
 
   async function handleSave() {
     if (!plan.title.trim()) {
+      setInfoOpen(true)
       setError(t('coach.plans.form.errorTitleRequired'))
       return
     }
@@ -734,6 +748,14 @@ function EditPlanPageInner({ selfMode = false }) {
     plan.has_activation,
     plan.optional_count
   )
+  const infoSummary = [
+    plan.title,
+    t('coach.plans.list.daysPerWeekShort', { count: Number(plan.sessions_per_week) || 1 }),
+    plan.duration_weeks && t('coach.plans.form.weeksShort', { count: Number(plan.duration_weeks) }),
+    targetStudentName,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const activeOptional = dynamicSections.find((s) => s.id === activeSection)?.optional
   const currentBlocks = planBlocks[activeSection] || []
 
@@ -747,7 +769,7 @@ function EditPlanPageInner({ selfMode = false }) {
   })
 
   return (
-    <div className="space-y-5 max-w-2xl">
+    <div className={`space-y-5 ${isEval ? 'max-w-2xl' : 'max-w-4xl'}`}>
       <div className="flex items-center gap-3">
         <button onClick={() => navigate(-1)} className="btn-ghost p-2">
           <ArrowLeft size={20} />
@@ -759,291 +781,318 @@ function EditPlanPageInner({ selfMode = false }) {
 
       {/* Plan info */}
       <div className="card space-y-4">
-        <h2 className="font-semibold text-gray-900">{t('coach.plans.form.infoTitle')}</h2>
-
-        {/* Tipo de plan */}
-        <div hidden={selfMode}>
-          <label className="label">{t('coach.plans.form.planType')}</label>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setPlan((p) => ({ ...p, plan_type: 'training', eval_type: '' }))}
-              className={`rounded-2xl border-2 p-3 flex items-center gap-2 text-left transition-all ${
-                plan.plan_type === 'training'
-                  ? 'border-primary-500 bg-primary-50'
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
-            >
-              <Dumbbell
-                size={18}
-                className={plan.plan_type === 'training' ? 'text-primary-600' : 'text-gray-400'}
-              />
-              <div>
-                <p
-                  className={`text-sm font-semibold ${plan.plan_type === 'training' ? 'text-primary-700' : 'text-gray-700'}`}
-                >
-                  {t('coach.plans.form.typeTraining')}
-                </p>
-                <p className="text-xs text-gray-400">{t('coach.plans.form.typeTrainingHint')}</p>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setPlan((p) => ({ ...p, plan_type: 'evaluation' }))}
-              className={`rounded-2xl border-2 p-3 flex items-center gap-2 text-left transition-all ${
-                plan.plan_type === 'evaluation'
-                  ? 'border-purple-500 bg-purple-50'
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
-            >
-              <BarChart2
-                size={18}
-                className={plan.plan_type === 'evaluation' ? 'text-purple-600' : 'text-gray-400'}
-              />
-              <div>
-                <p
-                  className={`text-sm font-semibold ${plan.plan_type === 'evaluation' ? 'text-purple-700' : 'text-gray-700'}`}
-                >
-                  {t('coach.plans.form.typeEvaluation')}
-                </p>
-                <p className="text-xs text-gray-400">{t('coach.plans.form.typeEvaluationHint')}</p>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        {/* ¿Para quién es? Define qué datos reales se ven al armar. */}
-        {!isEval && !selfMode && <PlanTargetPersonPicker locked={plan.is_template === false} />}
-
-        {/* Categoría y método de evaluación */}
-        {isEval && (
-          <div>
-            <label className="label">{t('coach.plans.form.evalCategory')}</label>
-            <div className="grid grid-cols-1 gap-1.5">
-              {EVAL_TYPES.map((et) => (
-                <button
-                  key={et.key}
-                  type="button"
-                  onClick={() => setPlan((p) => ({ ...p, eval_type: et.key, eval_method: '' }))}
-                  className={`flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
-                    plan.eval_type === et.key
-                      ? 'border-purple-500 bg-purple-50'
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <EvalTypeIcon type={et.key} size="sm" />
-                  <div className="flex-1">
-                    <p
-                      className={`text-sm font-semibold ${plan.eval_type === et.key ? 'text-purple-700' : 'text-gray-700'}`}
-                    >
-                      {t(`evalType.${et.key}`, { defaultValue: et.label })}
-                    </p>
-                    <p className="text-xs text-gray-400">{et.description}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {isEval && plan.eval_type && METHODS[plan.eval_type]?.length > 0 && (
-          <div>
-            <label className="label">{t('coach.plans.form.method')}</label>
-            <div className="space-y-1.5">
-              {METHODS[plan.eval_type].map((m) => (
-                <button
-                  key={m.key}
-                  type="button"
-                  onClick={() => setPlan((p) => ({ ...p, eval_method: m.key }))}
-                  className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
-                    plan.eval_method === m.key
-                      ? 'border-purple-500 bg-purple-50'
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <div className="flex-1">
-                    <p
-                      className={`text-sm font-semibold ${plan.eval_method === m.key ? 'text-purple-700' : 'text-gray-700'}`}
-                    >
-                      {m.label}
-                    </p>
-                    <p className="text-xs text-gray-400">{m.note}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
+        {isEval ? (
+          <h2 className="font-semibold text-gray-900">{t('coach.plans.form.infoTitle')}</h2>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setInfoOpen((o) => !o)}
+            aria-expanded={infoOpen}
+            className="w-full flex items-center gap-3 text-left"
+          >
+            <span className="flex-1 min-w-0">
+              <span className="block font-semibold text-gray-900">
+                {t('coach.plans.form.infoTitle')}
+              </span>
+              {!infoOpen && (
+                <span className="block text-sm text-gray-500 truncate">{infoSummary}</span>
+              )}
+            </span>
+            {infoOpen ? (
+              <ChevronUp size={18} className="text-gray-500 flex-shrink-0" />
+            ) : (
+              <ChevronDown size={18} className="text-gray-500 flex-shrink-0" />
+            )}
+          </button>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="sm:col-span-2">
-            <label className="label">{t('coach.plans.form.name')}</label>
-            <input
-              className="input"
-              placeholder={t('coach.plans.form.namePlaceholder')}
-              value={plan.title}
-              onChange={(e) => setPlan((p) => ({ ...p, title: e.target.value }))}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="label">{t('coach.plans.form.description')}</label>
-            <textarea
-              className="input resize-none"
-              rows={2}
-              placeholder={t('coach.plans.form.descriptionPlaceholder')}
-              value={plan.description}
-              onChange={(e) => setPlan((p) => ({ ...p, description: e.target.value }))}
-            />
-          </div>
-
-          {!isEval && !selfMode && (
-            <CompletionMessageField
-              value={plan.completion_message}
-              onChange={(v) => setPlan((p) => ({ ...p, completion_message: v }))}
-            />
-          )}
-
-          {!isEval && (
-            <>
-              <div>
-                <label className="label">{t('coach.plans.form.goal')}</label>
-                <input
-                  className="input"
-                  placeholder={t('coach.plans.form.goalPlaceholder')}
-                  value={plan.goal}
-                  onChange={(e) => setPlan((p) => ({ ...p, goal: e.target.value }))}
-                />
-              </div>
-              <DaysPerWeekFields
-                sessionsPerWeek={plan.sessions_per_week}
-                onSessionsChange={(v) => setPlan((p) => ({ ...p, sessions_per_week: v }))}
-                optionalCount={plan.optional_count}
-                onOptionalChange={(n) => setPlan((p) => ({ ...p, optional_count: n }))}
-              />
-              <div hidden={selfMode}>
-                <label className="label">{t('coach.plans.form.durationWeeks')}</label>
-                <input
-                  type="number"
-                  className="input"
-                  placeholder={t('coach.plans.form.optional')}
-                  value={plan.duration_weeks}
-                  onChange={(e) => setPlan((p) => ({ ...p, duration_weeks: e.target.value }))}
-                />
-              </div>
-
-              <div
-                className={`sm:col-span-2 flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                  plan.has_activation
-                    ? 'border-amber-400 bg-amber-50'
-                    : 'border-gray-200 bg-gray-50'
+        <div hidden={!isEval && !infoOpen} className="space-y-4">
+          {/* Tipo de plan */}
+          <div hidden={selfMode}>
+            <label className="label">{t('coach.plans.form.planType')}</label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setPlan((p) => ({ ...p, plan_type: 'training', eval_type: '' }))}
+                className={`rounded-2xl border-2 p-3 flex items-center gap-2 text-left transition-all ${
+                  plan.plan_type === 'training'
+                    ? 'border-primary-500 bg-primary-50'
+                    : 'border-gray-200 hover:border-gray-300'
                 }`}
-                onClick={() => setPlan((p) => ({ ...p, has_activation: !p.has_activation }))}
               >
-                <input
-                  type="checkbox"
-                  id="has_activation"
-                  className="w-4 h-4 rounded text-amber-500 pointer-events-none"
-                  checked={plan.has_activation}
-                  readOnly
+                <Dumbbell
+                  size={18}
+                  className={plan.plan_type === 'training' ? 'text-primary-600' : 'text-gray-400'}
                 />
-                <label htmlFor="has_activation" className="cursor-pointer flex-1">
-                  <span
-                    className={`text-sm font-medium ${plan.has_activation ? 'text-amber-800' : 'text-gray-700'}`}
+                <div>
+                  <p
+                    className={`text-sm font-semibold ${plan.plan_type === 'training' ? 'text-primary-700' : 'text-gray-700'}`}
                   >
-                    {t('coach.plans.form.includeActivation')}
-                  </span>
-                  <span className="text-xs text-gray-400 block">
-                    {t('coach.plans.form.includeActivationHint')}
-                  </span>
-                </label>
-              </div>
-            </>
-          )}
+                    {t('coach.plans.form.typeTraining')}
+                  </p>
+                  <p className="text-xs text-gray-400">{t('coach.plans.form.typeTrainingHint')}</p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlan((p) => ({ ...p, plan_type: 'evaluation' }))}
+                className={`rounded-2xl border-2 p-3 flex items-center gap-2 text-left transition-all ${
+                  plan.plan_type === 'evaluation'
+                    ? 'border-purple-500 bg-purple-50'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <BarChart2
+                  size={18}
+                  className={plan.plan_type === 'evaluation' ? 'text-purple-600' : 'text-gray-400'}
+                />
+                <div>
+                  <p
+                    className={`text-sm font-semibold ${plan.plan_type === 'evaluation' ? 'text-purple-700' : 'text-gray-700'}`}
+                  >
+                    {t('coach.plans.form.typeEvaluation')}
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    {t('coach.plans.form.typeEvaluationHint')}
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
 
-          {/* Tags de evaluación */}
+          {/* ¿Para quién es? Define qué datos reales se ven al armar. */}
+          {!isEval && !selfMode && <PlanTargetPersonPicker locked={plan.is_template === false} />}
+
+          {/* Categoría y método de evaluación */}
           {isEval && (
-            <div className="sm:col-span-2">
-              <label className="label flex items-center gap-1.5">
-                <Tag size={13} className="text-gray-400" />
-                {t('coach.plans.form.evalTags')}
-              </label>
-              <div className="flex flex-wrap gap-1.5 mb-2">
-                {evalTags.map((t) => (
-                  <span
-                    key={t}
-                    className="inline-flex items-center gap-1 bg-purple-100 text-purple-700 text-xs font-medium px-2 py-0.5 rounded-full"
+            <div>
+              <label className="label">{t('coach.plans.form.evalCategory')}</label>
+              <div className="grid grid-cols-1 gap-1.5">
+                {EVAL_TYPES.map((et) => (
+                  <button
+                    key={et.key}
+                    type="button"
+                    onClick={() => setPlan((p) => ({ ...p, eval_type: et.key, eval_method: '' }))}
+                    className={`flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
+                      plan.eval_type === et.key
+                        ? 'border-purple-500 bg-purple-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
                   >
-                    {t}
-                    <button
-                      type="button"
-                      onClick={() => setEvalTags((prev) => prev.filter((x) => x !== t))}
-                      className="hover:text-purple-900"
-                    >
-                      <X size={11} />
-                    </button>
-                  </span>
+                    <EvalTypeIcon type={et.key} size="sm" />
+                    <div className="flex-1">
+                      <p
+                        className={`text-sm font-semibold ${plan.eval_type === et.key ? 'text-purple-700' : 'text-gray-700'}`}
+                      >
+                        {t(`evalType.${et.key}`, { defaultValue: et.label })}
+                      </p>
+                      <p className="text-xs text-gray-400">{et.description}</p>
+                    </div>
+                  </button>
                 ))}
               </div>
-              <div className="flex gap-2">
-                <input
-                  className="input flex-1 text-sm"
-                  placeholder={t('coach.plans.form.evalTagsPlaceholder')}
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
+            </div>
+          )}
+          {isEval && plan.eval_type && METHODS[plan.eval_type]?.length > 0 && (
+            <div>
+              <label className="label">{t('coach.plans.form.method')}</label>
+              <div className="space-y-1.5">
+                {METHODS[plan.eval_type].map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => setPlan((p) => ({ ...p, eval_method: m.key }))}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
+                      plan.eval_method === m.key
+                        ? 'border-purple-500 bg-purple-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <div className="flex-1">
+                      <p
+                        className={`text-sm font-semibold ${plan.eval_method === m.key ? 'text-purple-700' : 'text-gray-700'}`}
+                      >
+                        {m.label}
+                      </p>
+                      <p className="text-xs text-gray-400">{m.note}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">
+              <label className="label">{t('coach.plans.form.name')}</label>
+              <input
+                className="input"
+                placeholder={t('coach.plans.form.namePlaceholder')}
+                value={plan.title}
+                onChange={(e) => setPlan((p) => ({ ...p, title: e.target.value }))}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">{t('coach.plans.form.description')}</label>
+              <textarea
+                className="input resize-none"
+                rows={2}
+                placeholder={t('coach.plans.form.descriptionPlaceholder')}
+                value={plan.description}
+                onChange={(e) => setPlan((p) => ({ ...p, description: e.target.value }))}
+              />
+            </div>
+
+            {!isEval && !selfMode && (
+              <CompletionMessageField
+                value={plan.completion_message}
+                onChange={(v) => setPlan((p) => ({ ...p, completion_message: v }))}
+              />
+            )}
+
+            {!isEval && (
+              <>
+                <div>
+                  <label className="label">{t('coach.plans.form.goal')}</label>
+                  <input
+                    className="input"
+                    placeholder={t('coach.plans.form.goalPlaceholder')}
+                    value={plan.goal}
+                    onChange={(e) => setPlan((p) => ({ ...p, goal: e.target.value }))}
+                  />
+                </div>
+                <DaysPerWeekFields
+                  sessionsPerWeek={plan.sessions_per_week}
+                  onSessionsChange={(v) => setPlan((p) => ({ ...p, sessions_per_week: v }))}
+                  optionalCount={plan.optional_count}
+                  onOptionalChange={(n) => setPlan((p) => ({ ...p, optional_count: n }))}
+                />
+                <div hidden={selfMode}>
+                  <label className="label">{t('coach.plans.form.durationWeeks')}</label>
+                  <input
+                    type="number"
+                    className="input"
+                    placeholder={t('coach.plans.form.optional')}
+                    value={plan.duration_weeks}
+                    onChange={(e) => setPlan((p) => ({ ...p, duration_weeks: e.target.value }))}
+                  />
+                </div>
+
+                <div
+                  className={`sm:col-span-2 flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                    plan.has_activation
+                      ? 'border-amber-400 bg-amber-50'
+                      : 'border-gray-200 bg-gray-50'
+                  }`}
+                  onClick={() => setPlan((p) => ({ ...p, has_activation: !p.has_activation }))}
+                >
+                  <input
+                    type="checkbox"
+                    id="has_activation"
+                    className="w-4 h-4 rounded text-amber-500 pointer-events-none"
+                    checked={plan.has_activation}
+                    readOnly
+                  />
+                  <label htmlFor="has_activation" className="cursor-pointer flex-1">
+                    <span
+                      className={`text-sm font-medium ${plan.has_activation ? 'text-amber-800' : 'text-gray-700'}`}
+                    >
+                      {t('coach.plans.form.includeActivation')}
+                    </span>
+                    <span className="text-xs text-gray-400 block">
+                      {t('coach.plans.form.includeActivationHint')}
+                    </span>
+                  </label>
+                </div>
+              </>
+            )}
+
+            {/* Tags de evaluación */}
+            {isEval && (
+              <div className="sm:col-span-2">
+                <label className="label flex items-center gap-1.5">
+                  <Tag size={13} className="text-gray-400" />
+                  {t('coach.plans.form.evalTags')}
+                </label>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {evalTags.map((t) => (
+                    <span
+                      key={t}
+                      className="inline-flex items-center gap-1 bg-purple-100 text-purple-700 text-xs font-medium px-2 py-0.5 rounded-full"
+                    >
+                      {t}
+                      <button
+                        type="button"
+                        onClick={() => setEvalTags((prev) => prev.filter((x) => x !== t))}
+                        className="hover:text-purple-900"
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    className="input flex-1 text-sm"
+                    placeholder={t('coach.plans.form.evalTagsPlaceholder')}
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        const t = tagInput.trim()
+                        if (t && !evalTags.includes(t)) setEvalTags((prev) => [...prev, t])
+                        setTagInput('')
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary text-sm px-3"
+                    onClick={() => {
                       const t = tagInput.trim()
                       if (t && !evalTags.includes(t)) setEvalTags((prev) => [...prev, t])
                       setTagInput('')
-                    }
-                  }}
+                    }}
+                  >
+                    {t('coach.plans.form.add')}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {EVAL_TAG_SUGGESTIONS.filter((s) => !evalTags.includes(s))
+                    .slice(0, 6)
+                    .map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setEvalTags((prev) => [...prev, s])}
+                        className="text-xs text-gray-500 bg-gray-100 hover:bg-gray-200 px-2 py-0.5 rounded-full transition-colors"
+                      >
+                        + {s}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* Plan padre (solo evaluaciones) */}
+            {isEval && (
+              <div className="sm:col-span-2">
+                <EvaluationParentPlanField
+                  value={plan.parent_plan_id}
+                  onChange={(v) => setPlan((p) => ({ ...p, parent_plan_id: v }))}
+                  excludeId={id}
                 />
-                <button
-                  type="button"
-                  className="btn-secondary text-sm px-3"
-                  onClick={() => {
-                    const t = tagInput.trim()
-                    if (t && !evalTags.includes(t)) setEvalTags((prev) => [...prev, t])
-                    setTagInput('')
-                  }}
-                >
-                  {t('coach.plans.form.add')}
-                </button>
               </div>
-              <div className="flex flex-wrap gap-1 mt-1.5">
-                {EVAL_TAG_SUGGESTIONS.filter((s) => !evalTags.includes(s))
-                  .slice(0, 6)
-                  .map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setEvalTags((prev) => [...prev, s])}
-                      className="text-xs text-gray-500 bg-gray-100 hover:bg-gray-200 px-2 py-0.5 rounded-full transition-colors"
-                    >
-                      + {s}
-                    </button>
-                  ))}
-              </div>
-            </div>
-          )}
+            )}
 
-          {/* Plan padre (solo evaluaciones) */}
-          {isEval && (
-            <div className="sm:col-span-2">
-              <EvaluationParentPlanField
-                value={plan.parent_plan_id}
-                onChange={(v) => setPlan((p) => ({ ...p, parent_plan_id: v }))}
-                excludeId={id}
-              />
-            </div>
-          )}
-
-          {/* B4 + Q10 (24/05): checkbox is_template eliminado tanto para
+            {/* B4 + Q10 (24/05): checkbox is_template eliminado tanto para
               evaluaciones como para training. En edit, además, NO forzamos
               el valor en el UPDATE: si era una plantilla sigue siéndolo;
               si era un clon (instancia personal) o un legacy is_template=
               false sigue como estaba. El fix aplica sólo al flow de CREATE
               + al filtro de PlansPage. */}
+          </div>
         </div>
       </div>
 
@@ -1138,9 +1187,8 @@ function EditPlanPageInner({ selfMode = false }) {
 
             {currentBlocks.map((block, i) => (
               <BlockCard
-                key={block.id || `new-${i}`}
+                key={block.id || `new-${activeSection}-${i}`}
                 block={block}
-                blockIndexInSection={i}
                 strengthIndexInSection={strengthIndexMap[i]}
                 onUpdate={(patch) => updateBlock(activeSection, i, patch)}
                 onUpdateExercises={(next) => updateBlockExercises(activeSection, i, next)}
