@@ -237,7 +237,9 @@
     "notesLabel": "Notas técnicas del bloque",
     "notesPlaceholder": "Observaciones para la persona...",
     "titleAndNotes": "Título y notas",
-    "duplicate": "Duplicar bloque"
+    "duplicate": "Duplicar bloque",
+    "menu": "Acciones de {{block}}",
+    "menuShort": "Más acciones"
   },
   "orderWarning": {
     "title": "Hay bloques que conviene reordenar",
@@ -348,7 +350,10 @@
     "moreOptions": "Más opciones",
     "remove": "Quitar ejercicio",
     "editPerSet": "Editar valores por serie",
-    "derivedShort": "≈ {{kg}} kg para {{name}}"
+    "derivedShort": "≈ {{kg}} kg para {{name}}",
+    "psePoint": "Número puntual",
+    "pseRange": "Rango",
+    "pseWithRir": "{{pse}} · RIR {{rir}}"
   },
   "circuitBlock": {
     "type": "Tipo de circuito",

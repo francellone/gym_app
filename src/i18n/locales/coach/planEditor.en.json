@@ -237,7 +237,9 @@
     "notesLabel": "Block technique notes",
     "notesPlaceholder": "Notes for the student...",
     "titleAndNotes": "Title and notes",
-    "duplicate": "Duplicate block"
+    "duplicate": "Duplicate block",
+    "menu": "Actions for {{block}}",
+    "menuShort": "More actions"
   },
   "orderWarning": {
     "title": "Some blocks should be reordered",
@@ -348,7 +350,10 @@
     "moreOptions": "More options",
     "remove": "Remove exercise",
     "editPerSet": "Edit values per set",
-    "derivedShort": "≈ {{kg}} kg for {{name}}"
+    "derivedShort": "≈ {{kg}} kg for {{name}}",
+    "psePoint": "Exact number",
+    "pseRange": "Range",
+    "pseWithRir": "{{pse}} · RIR {{rir}}"
   },
   "circuitBlock": {
     "type": "Circuit type",

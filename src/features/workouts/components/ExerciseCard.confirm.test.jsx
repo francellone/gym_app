@@ -65,6 +65,17 @@ describe('vista de confirmación', () => {
 })
 
 describe('lectura de la prescripción como la guarda el armador', () => {
+  it.each([
+    ['Muy duro (7-9)', 'Muy duro (7-9)'],
+    ['8', '8 · Muy duro +'],
+    ['duro', 'duro'],
+  ])('muestra la PSE sugerida "%s"', async (saved, shown) => {
+    const user = userEvent.setup()
+    renderCard({ planEx: planEx({ suggested_pse: saved }) })
+    await expand(user)
+    expect(screen.getByText(shown)).toBeInTheDocument()
+  })
+
   it('un valor suelto ("5" con 2 series, el caso Molino) va a las dos series y se puede confirmar', async () => {
     const user = userEvent.setup()
     const { onSaveLog } = renderCard({

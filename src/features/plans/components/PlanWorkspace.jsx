@@ -183,7 +183,7 @@ export default function PlanWorkspace({
       )}
 
       {/* Bloques del día */}
-      <div className="card p-3 space-y-2.5 min-w-0">
+      <div className="card p-3 md:py-2 space-y-2 min-w-0">
         <div className="flex items-center justify-between gap-2 min-h-[2.25rem]">
           <h2 className="text-lg font-bold text-tinta truncate">{active && sectionName(active)}</h2>
           <div className={narrow ? '' : 'min-[1360px]:hidden'}>{copyDayControl}</div>

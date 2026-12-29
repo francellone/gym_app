@@ -26,6 +26,7 @@ import {
 import {
   displayReps,
   parseReps,
+  pseShort,
   getDynamicSections,
   AEROBIC_FORMATS,
   AEROBIC_INTERVAL_FORMATS,
@@ -302,7 +303,7 @@ function blockStyle(block) {
 // ── Helper: PSE → color CSS ─────────────────────────────────
 function pseStyle(pse) {
   if (!pse) return null
-  const n = parseFloat(pse)
+  const n = parseFloat(pseShort(pse))
   if (n >= 8) return { bg: 'rgb(var(--c-red-100))', color: 'rgb(var(--c-red-700))' }
   if (n >= 6) return { bg: 'rgb(var(--c-primary-50))', color: 'rgb(var(--c-primary-700))' }
   if (n >= 4) return { bg: 'rgb(var(--c-amber-100))', color: 'rgb(var(--c-amber-800))' }

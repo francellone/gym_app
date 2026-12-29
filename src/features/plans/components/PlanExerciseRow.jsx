@@ -14,7 +14,9 @@ import {
   BLOCK_LETTERS,
   BLOCK_NUMBERS,
   PSE_OPTIONS,
-  PSE_OPTION_KEY,
+  PSE_POINTS,
+  pseShort,
+  suggestedPseLabel,
   WEIGHT_MODES,
   WEIGHT_MODES_LOGGABLE,
   WEIGHT_MODE_BY_KEY,
@@ -24,14 +26,7 @@ import {
 } from '../helpers'
 
 // Columnas en compu: ejercicio, series, reps, carga, descanso, PSE y acciones.
-// Entre 1360 y 1600 px la biblioteca ocupa lugar al costado y la PSE se achica.
-const ROW_GRID =
-  'md:grid-cols-[minmax(0,1fr)_3rem_4.25rem_4.25rem_4.25rem_3.25rem_4rem] lg:grid-cols-[minmax(0,1fr)_3rem_4.25rem_4.25rem_4.25rem_8.5rem_4rem] min-[1360px]:grid-cols-[minmax(0,1fr)_3rem_4.25rem_4.25rem_4.25rem_3.25rem_4rem] min-[1600px]:grid-cols-[minmax(0,1fr)_3rem_4.25rem_4.25rem_4.25rem_8.5rem_4rem]'
-
-// 'Muy duro (7-9)' → '7-9', para que entre en la columna.
-function pseRange(option) {
-  return option.match(/\(([^)]+)\)/)?.[1] || option
-}
+const ROW_GRID = 'md:grid-cols-[minmax(0,1fr)_3rem_4.25rem_4.25rem_4.25rem_3.25rem_3.75rem]'
 
 // Devuelve true si el array tiene más de un valor único no vacío
 // → indica que el ejercicio fue cargado en modo "diferencial por serie".
@@ -248,12 +243,12 @@ export default function PlanExerciseRow({
   // elegirlo se pliega solo y queda el renglón.
   const detailOpen = expanded || !ex.exercise_id
   const cell =
-    'input text-sm text-center px-1 py-1.5 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none'
+    'input text-sm text-center px-1 py-1.5 md:py-1 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none'
   const perSetSummary = (arr) =>
     Array.from({ length: setsCount }, (_, i) => (arr || [])[i] || '–').join('/')
 
   return (
-    <div className="py-1.5 border-b border-linea">
+    <div className="py-1.5 md:py-0.5 border-b border-linea">
       {/* Renglón: lo que se toca siempre */}
       <div
         className={`grid grid-cols-[2.5rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.1fr)_3.25rem] gap-x-1.5 gap-y-1.5 items-center ${ROW_GRID}`}
@@ -269,7 +264,7 @@ export default function PlanExerciseRow({
             <ExerciseThumb
               path={selectedExercise.image_path}
               name={selectedExercise.name}
-              size={36}
+              size={32}
             />
           )}
           <button
@@ -380,20 +375,12 @@ export default function PlanExerciseRow({
           />
         </RowCell>
         <RowCell label={t('coach.planEditor.exerciseRow.pse')}>
-          <select
-            className="input text-sm px-1 py-1.5"
-            aria-label={`${t('coach.planEditor.exerciseRow.suggestedPse')} · ${name}`}
+          <PseSelect
             value={ex.suggested_pse}
-            onChange={(e) => onUpdate(index, 'suggested_pse', e.target.value)}
-          >
-            <option value="">–</option>
-            {PSE_OPTIONS.map((p) => (
-              <option key={p} value={p}>
-                {pseRange(p)} ·{' '}
-                {t(`workout.suggestedPseValue.${PSE_OPTION_KEY[p]}`).replace(/\s*\(.*\)$/, '')}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => onUpdate(index, 'suggested_pse', v)}
+            label={`${t('coach.planEditor.exerciseRow.suggestedPse')} · ${name}`}
+            className={cell}
+          />
         </RowCell>
         <div className="hidden md:block">{actions}</div>
       </div>
@@ -753,6 +740,52 @@ export function PlanExerciseHeader() {
       <span>{t('coach.planEditor.exerciseRow.rest')}</span>
       <span>{t('coach.planEditor.exerciseRow.pse')}</span>
       <span />
+    </div>
+  )
+}
+
+// La columna es angosta: se ve solo el número o el rango, y la lista nativa
+// (invisible, encima) muestra cada opción completa.
+function PseSelect({ value, onChange, label, className }) {
+  const { t } = useTranslation()
+  const known = !value || PSE_OPTIONS.includes(value) || PSE_POINTS.includes(value)
+  return (
+    <div
+      className={`${className} relative focus-within:ring-2 focus-within:ring-primary-300`}
+      title={value ? suggestedPseLabel(value, t) : undefined}
+    >
+      <span aria-hidden="true" className="block truncate">
+        {pseShort(value) || '–'}
+      </span>
+      <select
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+        aria-label={label}
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">–</option>
+        {!known && <option value={value}>{value}</option>}
+        <optgroup label={t('coach.planEditor.exerciseRow.psePoint')}>
+          {PSE_POINTS.map((p) => (
+            <option key={p} value={p}>
+              {/* En fuerza, PSE 8 equivale a dejar 2 repeticiones en reserva */}
+              {Number(p) >= 5
+                ? t('coach.planEditor.exerciseRow.pseWithRir', {
+                    pse: suggestedPseLabel(p, t),
+                    rir: 10 - Number(p),
+                  })
+                : suggestedPseLabel(p, t)}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label={t('coach.planEditor.exerciseRow.pseRange')}>
+          {PSE_OPTIONS.map((p) => (
+            <option key={p} value={p}>
+              {suggestedPseLabel(p, t)}
+            </option>
+          ))}
+        </optgroup>
+      </select>
     </div>
   )
 }

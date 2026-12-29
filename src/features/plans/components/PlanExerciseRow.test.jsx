@@ -18,7 +18,7 @@ vi.mock('@/features/exercises/ExerciseCatalogContext', () => ({
 vi.mock('@/features/auth/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'c1' } }) }))
 
 import StrengthBlockEditor from './blocks/StrengthBlockEditor'
-import { emptyPlanExercise } from '../helpers'
+import { emptyPlanExercise, suggestedPseLabel } from '../helpers'
 
 const exercise = (over) => ({ ...emptyPlanExercise('day_a'), id: 'x1', exercise_id: 'e1', ...over })
 
@@ -96,5 +96,16 @@ describe('renglón de ejercicio del armador', () => {
     expect(screen.queryByText('Notas técnicas')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Plancha' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Peso (kg) · Plancha')).not.toBeInTheDocument()
+  })
+
+  it('acepta un esfuerzo puntual y conserva los rangos y el texto viejo', () => {
+    const latest = setup([exercise({ suggested_pse: 'duro - muy duro' })])
+    expect(field('PSE sugerida')).toHaveValue('duro - muy duro')
+    fireEvent.change(field('PSE sugerida'), { target: { value: '8' } })
+    expect(latest.current[0].suggested_pse).toBe('8')
+    fireEvent.change(field('PSE sugerida'), { target: { value: 'Muy duro (7-9)' } })
+    expect(latest.current[0].suggested_pse).toBe('Muy duro (7-9)')
+    expect(suggestedPseLabel('8', (k) => k)).toBe('8 · workout.pseShort.8')
+    expect(suggestedPseLabel('duro', (k) => k)).toBe('duro')
   })
 })

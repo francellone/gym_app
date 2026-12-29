@@ -68,7 +68,7 @@ export default function StrengthBlockEditor({ block, onUpdateExercises }) {
 
       <button
         onClick={addExercise}
-        className="inline-flex items-center gap-1.5 py-1.5 text-sm font-medium text-primary-700 hover:underline"
+        className="inline-flex items-center gap-1.5 py-2 md:py-1 text-sm font-medium text-primary-700 hover:underline"
       >
         <Plus size={16} />
         {t('coach.planEditor.strengthBlock.addExercise')}

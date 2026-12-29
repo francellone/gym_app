@@ -252,7 +252,7 @@ export default function CircuitBlockEditor({ block, onUpdate, onUpdateExercises 
         ))}
         <button
           onClick={addExercise}
-          className="inline-flex items-center gap-1.5 py-1.5 text-sm font-medium text-primary-700 hover:underline"
+          className="inline-flex items-center gap-1.5 py-2 md:py-1 text-sm font-medium text-primary-700 hover:underline"
         >
           <Plus size={16} />
           {t('coach.planEditor.circuitBlock.addExercise')}
@@ -301,17 +301,17 @@ function CircuitExerciseRow({ ex, index, total, blockDefaultPct, onUpdate, onRem
   const name = selectedExercise?.name || t('coach.planEditor.exerciseRow.chooseExercise')
   const detailOpen = expanded || !ex.exercise_id
   const cell =
-    'input text-sm text-center px-1 py-1.5 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none'
+    'input text-sm text-center px-1 py-1.5 md:py-1 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none'
 
   return (
-    <div className="py-1.5 border-b border-linea">
+    <div className="py-1.5 md:py-0.5 border-b border-linea">
       <div className="grid grid-cols-3 gap-x-1.5 gap-y-2 items-center md:grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_4.5rem_auto]">
         <div className="col-span-3 flex items-center gap-2 min-w-0 md:col-span-1">
           {selectedExercise?.image_path && (
             <ExerciseThumb
               path={selectedExercise.image_path}
               name={selectedExercise.name}
-              size={36}
+              size={32}
             />
           )}
           <button

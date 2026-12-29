@@ -57,6 +57,22 @@ export const PSE_OPTION_KEY = {
   'Esfuerzo máx (10)': 'maxEffort',
 }
 
+// Esfuerzo puntual (1 a 10): se guarda el número solo, "8", en la misma columna
+// que los rangos. Es la misma escala con la que la persona marca su esfuerzo.
+export const PSE_POINTS = ['10', '9', '8', '7', '6', '5', '4', '3', '2', '1']
+
+// 'Muy duro (7-9)' → '7-9'; '8' y el texto libre viejo quedan igual.
+export function pseShort(value) {
+  return String(value || '').match(/\(([^)]+)\)/)?.[1] || String(value || '')
+}
+
+// Texto para la persona: rango traducido, número con su palabra, o texto libre.
+export function suggestedPseLabel(value, t) {
+  if (PSE_OPTION_KEY[value]) return t(`workout.suggestedPseValue.${PSE_OPTION_KEY[value]}`)
+  if (PSE_POINTS.includes(value)) return `${value} · ${t(`workout.pseShort.${value}`)}`
+  return value
+}
+
 // Borg 0-10 para evaluación general del entrenamiento
 export const BORG_LABELS = {
   0: 'Nada',

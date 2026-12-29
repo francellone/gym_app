@@ -569,6 +569,14 @@ describe('esfuerzo por encima de lo indicado', () => {
     expect(prescribedPseCeiling(null)).toBeNull()
   })
 
+  it('un número puntual es su propio tope; el texto libre no cuenta', () => {
+    expect(prescribedPseCeiling('8')).toBe(8)
+    expect(prescribedPseCeiling('10')).toBe(10)
+    expect(prescribedPseCeiling('duro')).toBeNull()
+    expect(isEffortAbovePrescribed(8, '7')).toBe(false)
+    expect(isEffortAbovePrescribed(9, '7')).toBe(true)
+  })
+
   it('PSE 8 o 9 con "Muy duro (7-9)" es lo pedido, no alerta', () => {
     expect(isEffortAbovePrescribed(9, 'Muy duro (7-9)')).toBe(false)
     expect(isEffortAbovePrescribed(10, 'Muy duro (7-9)')).toBe(true)

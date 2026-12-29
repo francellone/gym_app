@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Copy, Pencil, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useExerciseCatalog } from '@/features/exercises/ExerciseCatalogContext'
 import { blockTypeLabel } from '../../helpers'
 
+import BlockMenu from './BlockMenu'
 import StrengthBlockEditor from './StrengthBlockEditor'
 import AerobicBlockEditor from './AerobicBlockEditor'
 import CircuitBlockEditor from './CircuitBlockEditor'
@@ -50,13 +51,14 @@ export default function BlockCard({
           .join(' · ')
       : exNames
 
-  const iconButton =
-    'px-1.5 py-2.5 md:py-1.5 text-gray-500 hover:bg-gray-100 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed'
+  const iconButton = 'p-3 md:p-1.5 text-gray-500 hover:bg-gray-100 rounded-lg'
 
   return (
-    <div className="rounded-2xl border border-linea bg-white overflow-hidden">
+    <div className="rounded-2xl border border-linea bg-white">
       {/* Header */}
-      <div className="flex items-center gap-1 pl-2.5 pr-1.5 py-1.5 bg-gray-50">
+      <div
+        className={`flex items-center gap-1 pl-2.5 pr-1.5 py-1 bg-gray-50 ${open ? 'rounded-t-2xl' : 'rounded-2xl'}`}
+      >
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -65,12 +67,12 @@ export default function BlockCard({
         >
           <span
             aria-hidden="true"
-            className="flex-shrink-0 w-7 h-7 rounded-full bg-durazno-100 text-primary-700 text-xs font-bold flex items-center justify-center"
+            className="flex-shrink-0 w-7 h-7 md:w-6 md:h-6 rounded-full bg-durazno-100 text-primary-700 text-xs font-bold flex items-center justify-center"
           >
             {number}
           </span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-sm font-bold text-tinta leading-snug truncate">
+          <span className="flex-1 min-w-0 md:flex md:items-baseline md:gap-2">
+            <span className="block md:max-w-[60%] md:flex-shrink-0 text-sm font-bold text-tinta leading-snug truncate">
               {title}
             </span>
             <span className="block text-[11px] text-texto2 truncate">
@@ -95,44 +97,15 @@ export default function BlockCard({
           >
             <Pencil size={14} />
           </button>
-          <button
-            type="button"
-            onClick={onDuplicate}
-            aria-label={t('coach.planEditor.blockCard.duplicate')}
-            title={t('coach.planEditor.blockCard.duplicate')}
-            className={iconButton}
-          >
-            <Copy size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onMove(-1)}
-            disabled={!canMoveUp}
-            aria-label={t('coach.planEditor.blockCard.moveUp')}
-            title={t('coach.planEditor.blockCard.moveUp')}
-            className={iconButton}
-          >
-            <ArrowUp size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onMove(1)}
-            disabled={!canMoveDown}
-            aria-label={t('coach.planEditor.blockCard.moveDown')}
-            title={t('coach.planEditor.blockCard.moveDown')}
-            className={iconButton}
-          >
-            <ArrowDown size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label={t('coach.planEditor.blockCard.remove')}
-            title={t('coach.planEditor.blockCard.remove')}
-            className="px-1.5 py-2.5 md:py-1.5 text-red-400 hover:bg-red-50 rounded-lg"
-          >
-            <Trash2 size={14} />
-          </button>
+          <BlockMenu
+            title={title}
+            onDuplicate={onDuplicate}
+            onMove={onMove}
+            onRemove={onRemove}
+            canMoveUp={canMoveUp}
+            canMoveDown={canMoveDown}
+            buttonClass={iconButton}
+          />
           <span
             aria-hidden="true"
             onClick={() => setOpen((o) => !o)}
@@ -149,7 +122,7 @@ export default function BlockCard({
 
       {/* Body */}
       {open && (
-        <div className="px-2.5 py-2 space-y-2">
+        <div className="px-2.5 py-1.5 space-y-1.5">
           {metaOpen ? (
             <div className="space-y-2 pb-1">
               {/* Título opcional del bloque */}

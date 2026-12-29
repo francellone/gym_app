@@ -538,10 +538,12 @@ export function computeAdherenceDecline(students, weeklyByStudent) {
 //                  plan_exercise: { suggested_pse } }]
 // ============================================================
 
-// Tope de cada opción de PSE indicada (plans/helpers PSE_OPTIONS).
+// Tope de la PSE indicada: rango (plans/helpers PSE_OPTIONS) o número puntual.
 // Texto libre o vacío → null (sin indicación).
 export function prescribedPseCeiling(suggested) {
-  const m = /\((\d+)(?:-(\d+))?\)\s*$/.exec(String(suggested || '').trim())
+  const text = String(suggested || '').trim()
+  if (/^([1-9]|10)$/.test(text)) return Number(text)
+  const m = /\((\d+)(?:-(\d+))?\)\s*$/.exec(text)
   if (!m) return null
   return Number(m[2] ?? m[1])
 }

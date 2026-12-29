@@ -27,7 +27,7 @@ import {
   displayReps,
   WEIGHT_MODES_LOGGABLE,
   REPS_UNITS,
-  PSE_OPTION_KEY,
+  suggestedPseLabel,
   getEffectiveWeightMode,
   getLoggingWeightMode,
   getEffectiveUnilateral,
@@ -1344,9 +1344,7 @@ export default function ExerciseCard({
               <div className="flex items-center gap-2">
                 <span className="text-xs text-gray-500">{t('workout.suggestedPse')}</span>
                 <span className="badge bg-orange-100 text-orange-700">
-                  {PSE_OPTION_KEY[planEx.suggested_pse]
-                    ? t(`workout.suggestedPseValue.${PSE_OPTION_KEY[planEx.suggested_pse]}`)
-                    : planEx.suggested_pse}
+                  {suggestedPseLabel(planEx.suggested_pse, t)}
                 </span>
               </div>
             )}
