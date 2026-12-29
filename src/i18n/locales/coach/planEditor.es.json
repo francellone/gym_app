@@ -460,7 +460,9 @@
     "copyDayHint": "Se suma al final de…",
     "quickActions": "Acciones rápidas",
     "duplicateNamed": "Duplicar {{block}}",
-    "save": "Guardar"
+    "save": "Guardar",
+    "changesByWeek_one": "Dura {{count}} semana, con cambios entre una y otra.",
+    "changesByWeek_other": "Dura {{count}} semanas, con cambios entre una y otra."
   },
   "library": {
     "title": "Biblioteca",
@@ -471,5 +473,33 @@
     "add": "Agregar {{name}}",
     "empty": "No hay ejercicios con esa búsqueda.",
     "more": "Ver {{count}} más"
+  },
+  "effort": {
+    "pse": "PSE",
+    "rir": "RIR",
+    "writeIn": "Esfuerzo en",
+    "asPse": "PSE {{pse}}",
+    "asRir": "RIR {{rir}}",
+    "rirWithPse": "RIR {{rir}} · PSE {{pse}}"
+  },
+  "weekGrid": {
+    "view": "Vista del día",
+    "viewSession": "Sesión",
+    "viewWeeks": "Semanas",
+    "title": "Progresión por semanas",
+    "duration": "Semanas del plan",
+    "allDays": "Poner el esfuerzo de la semana en todos los días",
+    "noDuration": "Poné cuántas semanas dura el plan y acá aparece una columna por semana.",
+    "noExercises": "Este día no tiene ejercicios de fuerza. Sumalos en \"Sesión\" y acá cargás cómo cambian.",
+    "week": "Semana {{week}}",
+    "wholeWeek": "{{unit}} para toda la semana",
+    "wholeWeekAria": "{{unit}} para todos los ejercicios de la semana {{week}}",
+    "choose": "Elegir…",
+    "setAll": "Aplicar a todos",
+    "sameAsFirst": "Igual a la semana 1",
+    "freeKg": "a elegir",
+    "perSet": "Tiene valores distintos por serie: se editan en Sesión.",
+    "legend": "Lo gris sale de la semana 1: cargá solo lo que cambia. Donde dice \"a elegir\", la persona pone los kilos según el esfuerzo.",
+    "otherBlocks": "Los circuitos y aeróbicos se hacen igual todas las semanas."
   }
 }

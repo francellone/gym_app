@@ -460,7 +460,9 @@
     "copyDayHint": "Add at the end of…",
     "quickActions": "Quick actions",
     "duplicateNamed": "Duplicate {{block}}",
-    "save": "Save"
+    "save": "Save",
+    "changesByWeek_one": "Lasts {{count}} week, with changes from week to week.",
+    "changesByWeek_other": "Lasts {{count}} weeks, with changes from week to week."
   },
   "library": {
     "title": "Library",
@@ -471,5 +473,33 @@
     "add": "Add {{name}}",
     "empty": "No exercises match that search.",
     "more": "Show {{count}} more"
+  },
+  "effort": {
+    "pse": "RPE",
+    "rir": "RIR",
+    "writeIn": "Effort in",
+    "asPse": "RPE {{pse}}",
+    "asRir": "RIR {{rir}}",
+    "rirWithPse": "RIR {{rir}} · RPE {{pse}}"
+  },
+  "weekGrid": {
+    "view": "Day view",
+    "viewSession": "Session",
+    "viewWeeks": "Weeks",
+    "title": "Weekly progression",
+    "duration": "Plan weeks",
+    "allDays": "Apply the week's effort to every day",
+    "noDuration": "Set how many weeks the plan lasts and a column for each week will show up here.",
+    "noExercises": "This day has no strength exercises. Add them in \"Session\", then set how they change here.",
+    "week": "Week {{week}}",
+    "wholeWeek": "{{unit}} for the whole week",
+    "wholeWeekAria": "{{unit}} for every exercise in week {{week}}",
+    "choose": "Choose…",
+    "setAll": "Apply to all",
+    "sameAsFirst": "Same as week 1",
+    "freeKg": "open",
+    "perSet": "It has different values per set: edit them in Session.",
+    "legend": "Gray values come from week 1: fill in only what changes. Where it says \"open\", the person picks the weight based on the effort.",
+    "otherBlocks": "Circuits and cardio stay the same every week."
   }
 }

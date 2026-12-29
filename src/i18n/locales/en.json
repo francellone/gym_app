@@ -223,6 +223,7 @@
     "loggedByCoach": "Coach",
     "wellbeingReminderTitle": "Remember:",
     "wellbeingReminderBody": "you haven't logged your wellbeing today. You can do it from the card above whenever you want.",
+    "planWeek": "Week {{week}} of {{total}}",
     "weekComplete": "🎉 You completed all your workouts this week!",
     "dayCompletedBanner": "{{day}} completed",
     "wellbeingNotLoggedToday": "You didn't log your wellbeing today",

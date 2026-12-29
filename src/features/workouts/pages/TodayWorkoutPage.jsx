@@ -49,6 +49,7 @@ import { cleanupStaleDrafts } from '../draftStorage'
 import { saveActiveDay, resolveActiveDay } from '../activeDayStorage'
 import { notesForPlan, dayNotesFor } from '../planNotes'
 import { readScroll, writeScroll } from '../workoutViewState'
+import { exerciseForWeek, hasWeekTargets, planWeekFor } from '@/features/plans/weekTargets'
 import { computeWeekAdherence } from '@/features/plans/assignmentHelpers'
 import { optionalDayIds, optionalDayMessage } from '@/features/plans/optionalDays'
 import {
@@ -283,7 +284,9 @@ export default function TodayWorkoutPage() {
   // Descripción del plan (texto libre que carga el coach) — colapsable en el
   // header. Arranca cerrada para no empujar los ejercicios cada día.
   const [showPlanDesc, setShowPlanDesc] = useState(false)
-  const [planExercises, setPlanExercises] = useState(
+  // Las filas como vienen de la base (es lo que va al snapshot) y, aparte, las
+  // mismas con los valores de la semana que corresponde a la fecha (v95).
+  const [basePlanExercises, setPlanExercises] = useState(
     initialSnapshot?.planExercises ?? staleSeed?.planExercises ?? []
   )
   // %RM (v39) — Map<exercise_id, {oneRm, date}> de esta persona. Los kilos de
@@ -393,6 +396,18 @@ export default function TodayWorkoutPage() {
     dismiss: dismissSaveError,
   } = useSaveErrorBanner()
 
+  const planWeek = planWeekFor(
+    assignment?.start_date,
+    selectedDate,
+    assignment?.plan?.duration_weeks
+  )
+  const planExercises = useMemo(
+    () => basePlanExercises.map((ex) => exerciseForWeek(ex, planWeek)),
+    [basePlanExercises, planWeek]
+  )
+  const showPlanWeek = basePlanExercises.some((ex) =>
+    hasWeekTargets(ex.week_targets, assignment?.plan?.duration_weeks)
+  )
   const isToday = selectedDate === format(new Date(), 'yyyy-MM-dd')
 
   useEffect(() => {
@@ -419,7 +434,7 @@ export default function TodayWorkoutPage() {
         data: {
           studentName,
           assignment,
-          planExercises,
+          planExercises: basePlanExercises,
           planBlocks,
           logs,
           blockLogs,
@@ -442,7 +457,7 @@ export default function TodayWorkoutPage() {
     loading,
     planStale,
     assignment,
-    planExercises,
+    basePlanExercises,
     planBlocks,
     logs,
     blockLogs,
@@ -1716,6 +1731,11 @@ export default function TodayWorkoutPage() {
           <h1 className="text-[26px] leading-tight font-bold text-tinta mt-1 [text-wrap:balance]">
             {assignment.plan?.title}
           </h1>
+          {showPlanWeek && (
+            <p className="mt-1 text-sm font-semibold text-primary-700">
+              {t('workout.planWeek', { week: planWeek, total: assignment.plan.duration_weeks })}
+            </p>
+          )}
 
           {/* Descripción del plan — colapsable. Solo se muestra si el coach
               cargó texto. Es texto libre: se renderiza tal cual (no se
@@ -2042,7 +2062,8 @@ export default function TodayWorkoutPage() {
                 <div className="space-y-2">
                   {activationBlocks.map((block) => (
                     <BlockRenderer
-                      key={block.id}
+                      // La tarjeta toma los valores sugeridos al montarse: otra semana, otra tarjeta
+                      key={`${block.id}-${planWeek}`}
                       block={block}
                       strengthIndexInSection={activationStrengthMap[block.id] ?? 0}
                       logs={logs}
@@ -2091,7 +2112,8 @@ export default function TodayWorkoutPage() {
                 <div className="space-y-2">
                   {(blocksBySection[activeDay] || []).map((block) => (
                     <BlockRenderer
-                      key={block.id}
+                      // La tarjeta toma los valores sugeridos al montarse: otra semana, otra tarjeta
+                      key={`${block.id}-${planWeek}`}
                       block={block}
                       strengthIndexInSection={activeDayStrengthMap[block.id] ?? 0}
                       logs={logs}

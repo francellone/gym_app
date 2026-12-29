@@ -84,7 +84,10 @@
     "personalPlanNoAssign": "Personal plan (no students to assign).",
     "unassign": "Unassign",
     "add": "Add",
-    "sectionEmpty": "Nothing in this section"
+    "sectionEmpty": "Nothing in this section",
+    "weekShort": "W{{week}}",
+    "weekFree": "open weight",
+    "weeksLabel": "Changes by week"
   },
   "form": {
     "editTitle": "Edit plan",

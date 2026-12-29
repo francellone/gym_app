@@ -36,6 +36,7 @@ import {
   INTENSITY_LEVELS,
   groupExercisesIntoBlocks,
 } from '../helpers'
+import { weekSummaries } from '../weekTargets'
 import { optionalCountOf } from '../optionalDays'
 import { format } from 'date-fns'
 import { dateLocale } from '@/i18n/dateLocale'
@@ -326,7 +327,7 @@ function fmtWeight(ex) {
 }
 
 // ── Fila de ejercicio (tabla) ───────────────────────────────
-function ExerciseRow({ ex, onDelete, history = [] }) {
+function ExerciseRow({ ex, onDelete, history = [], durationWeeks }) {
   const { t } = useTranslation()
   const [notesOpen, setNotesOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -335,6 +336,7 @@ function ExerciseRow({ ex, onDelete, history = [] }) {
   const hasHistory = history.length > 0
   const bStyle = blockStyle(ex.block_label)
   const weight = fmtWeight(ex)
+  const weekChanges = weekSummaries(ex, durationWeeks)
 
   const repsDisplay = (() => {
     if (!ex.suggested_reps) return null
@@ -463,6 +465,33 @@ function ExerciseRow({ ex, onDelete, history = [] }) {
           </div>
         </div>
       </div>
+
+      {/* v95: lo que cambia después de la semana 1 */}
+      {weekChanges.length > 0 && (
+        <ul
+          aria-label={t('coach.plans.detail.weeksLabel')}
+          className="flex flex-wrap gap-x-4 gap-y-1 px-[18px] pb-2.5 text-xs text-texto2 border-b border-gray-50"
+        >
+          {weekChanges.map((w) => (
+            <li key={w.week}>
+              <strong className="text-tinta">
+                {t('coach.plans.detail.weekShort', { week: w.week })}
+              </strong>{' '}
+              {[
+                [w.sets, w.reps].filter(Boolean).join('×'),
+                w.kg
+                  ? `${w.kg} kg`
+                  : w.pct
+                    ? `${w.pct}%`
+                    : weight && ex.weight_mode !== 'pct_1rm' && t('coach.plans.detail.weekFree'),
+                w.pse && `${t('coach.planEditor.exerciseRow.pse')} ${pseShort(w.pse)}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Notas expandibles */}
       {notesOpen && hasNotes && (
@@ -741,7 +770,7 @@ function CircuitBlockSummary({ block }) {
 }
 
 // ── Sección con tabla ────────────────────────────────────────
-function ExerciseSection({ section, exercises, onDelete, historyByEx = {} }) {
+function ExerciseSection({ section, exercises, onDelete, historyByEx = {}, durationWeeks }) {
   const { t } = useTranslation()
   const sectionColors = {
     // Identidad (2026-09-27): sin arcoíris. Los días se distinguen por
@@ -783,7 +812,13 @@ function ExerciseSection({ section, exercises, onDelete, historyByEx = {} }) {
         </div>
       ) : (
         exercises.map((ex) => (
-          <ExerciseRow key={ex.id} ex={ex} onDelete={onDelete} history={historyByEx[ex.id] || []} />
+          <ExerciseRow
+            key={ex.id}
+            ex={ex}
+            onDelete={onDelete}
+            history={historyByEx[ex.id] || []}
+            durationWeeks={durationWeeks}
+          />
         ))
       )}
     </div>
@@ -1255,6 +1290,7 @@ export default function PlanDetailPage() {
                         exercises={strengthExercises}
                         onDelete={deleteExercise}
                         historyByEx={historyByEx}
+                        durationWeeks={plan.duration_weeks}
                       />
                     </div>
                   )}

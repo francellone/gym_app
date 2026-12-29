@@ -223,6 +223,7 @@
     "loggedByCoach": "Coach",
     "wellbeingReminderTitle": "Recordá:",
     "wellbeingReminderBody": "aún no cargaste tu wellbeing de hoy. Podés hacerlo desde la tarjeta de arriba cuando quieras.",
+    "planWeek": "Semana {{week}} de {{total}}",
     "weekComplete": "🎉 ¡Completaste todos tus entrenamientos de esta semana!",
     "dayCompletedBanner": "{{day}} completado",
     "wellbeingNotLoggedToday": "No cargaste tu wellbeing de hoy",

@@ -84,7 +84,10 @@
     "personalPlanNoAssign": "Plan personalizado (sin personas para asignar).",
     "unassign": "Desasignar",
     "add": "Agregar",
-    "sectionEmpty": "Sin contenido en esta sección"
+    "sectionEmpty": "Sin contenido en esta sección",
+    "weekShort": "S{{week}}",
+    "weekFree": "kilos a elegir",
+    "weeksLabel": "Cambios por semana"
   },
   "form": {
     "editTitle": "Editar plan",

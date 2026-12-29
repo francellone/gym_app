@@ -43,6 +43,7 @@ import EvaluationParentPlanField, {
 import PlanEditorHeader from '../components/PlanEditorHeader'
 import PlanWorkspace from '../components/PlanWorkspace'
 import { addBlockTo, copyDayTo, duplicateBlockIn } from '../builder'
+import { setWeekEffort } from '../weekTargets'
 import EvalDaysEditor from '../components/EvalDaysEditor'
 import ReassignTemplateModal from '../components/ReassignTemplateModal'
 import PrescriptionNoteModal from '../components/PrescriptionNoteModal'
@@ -1121,6 +1122,7 @@ function EditPlanPageInner({ selfMode = false }) {
           activeSection={activeSection}
           onSelectSection={setActiveSection}
           durationWeeks={plan.duration_weeks}
+          onDurationWeeksChange={(v) => setPlan((p) => ({ ...p, duration_weeks: v }))}
           optionalMessages={plan.optional_messages}
           onOptionalMessageChange={(section, v) =>
             setPlan((p) => ({
@@ -1139,6 +1141,8 @@ function EditPlanPageInner({ selfMode = false }) {
             duplicateBlock: (section, index) =>
               setPlanBlocks((prev) => duplicateBlockIn(prev, section, index)),
             copyDay: (from, to) => setPlanBlocks((prev) => copyDayTo(prev, from, to)),
+            setWeekEffort: (sectionIds, week, pse) =>
+              setPlanBlocks((prev) => setWeekEffort(prev, sectionIds, week, pse)),
             reorderDay: reorderSectionStrength,
             dismissOrderWarning,
           }}

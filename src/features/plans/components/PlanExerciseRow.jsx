@@ -8,15 +8,14 @@ import ExerciseThumb from '@/features/exercises/images/ExerciseThumb'
 import { resolvePrescribedWeight } from '@/features/evaluations/oneRm'
 import { formatShortDate } from '@/i18n/dateLocale'
 import { usePlanTargetPerson } from '../PlanTargetPersonContext'
+import EffortSelect from './EffortSelect'
+import { useEffortUnit } from '../effortUnit'
+import { resizeSets } from '../builder'
 import StudentExerciseHistoryLine from './StudentExerciseHistoryLine'
 import { useExerciseCatalog } from '@/features/exercises/ExerciseCatalogContext'
 import {
   BLOCK_LETTERS,
   BLOCK_NUMBERS,
-  PSE_OPTIONS,
-  PSE_POINTS,
-  pseShort,
-  suggestedPseLabel,
   WEIGHT_MODES,
   WEIGHT_MODES_LOGGABLE,
   WEIGHT_MODE_BY_KEY,
@@ -60,6 +59,7 @@ export default function PlanExerciseRow({
   const { t } = useTranslation()
   const { exercises, exerciseTags, tagAssignments } = useExerciseCatalog()
   const target = usePlanTargetPerson()
+  const effortUnit = useEffortUnit()
   const [expanded, setExpanded] = useState(false)
   const setsCount = parseInt(ex.suggested_sets) || 0
 
@@ -107,46 +107,16 @@ export default function PlanExerciseRow({
   )
 
   function handleSetsChange(val) {
-    const n = parseInt(val) || 0
-
-    // Redimensionar reps
-    const currentReps = ex.suggested_reps_array || []
-    let newReps
-    if (n === 0) {
-      newReps = ['']
-    } else if (n > currentReps.length) {
-      const lastRep = currentReps[currentReps.length - 1] || ''
-      newReps = [...currentReps, ...Array(n - currentReps.length).fill(lastRep)]
-    } else {
-      newReps = currentReps.slice(0, n)
-    }
-
-    // Redimensionar pesos por serie
-    const currentWeights = ex.suggested_weights_array || []
-    let newWeights
-    if (n === 0) {
-      newWeights = ['']
-    } else if (n > currentWeights.length) {
-      const lastWeight = currentWeights[currentWeights.length - 1] || ''
-      newWeights = [...currentWeights, ...Array(n - currentWeights.length).fill(lastWeight)]
-    } else {
-      newWeights = currentWeights.slice(0, n)
-    }
+    const patches = resizeSets(ex, val)
 
     // Si el padre soporta actualización multi-campo, lo usamos en una sola
     // llamada para evitar que React descarte las actualizaciones anteriores
     // por stale closure (el bug clásico de "Series no guarda el valor").
     if (onUpdateMulti) {
-      onUpdateMulti(index, {
-        suggested_sets: val,
-        suggested_reps_array: newReps,
-        suggested_weights_array: newWeights,
-      })
+      onUpdateMulti(index, patches)
     } else {
       // Fallback: el padre usa setEstado(prev => ...) que sí es correcto
-      onUpdate(index, 'suggested_sets', val)
-      onUpdate(index, 'suggested_reps_array', newReps)
-      onUpdate(index, 'suggested_weights_array', newWeights)
+      Object.entries(patches).forEach(([field, value]) => onUpdate(index, field, value))
     }
   }
 
@@ -374,8 +344,8 @@ export default function PlanExerciseRow({
             onChange={(e) => onUpdate(index, 'rest_time', e.target.value)}
           />
         </RowCell>
-        <RowCell label={t('coach.planEditor.exerciseRow.pse')}>
-          <PseSelect
+        <RowCell label={t(`coach.planEditor.effort.${effortUnit}`)}>
+          <EffortSelect
             value={ex.suggested_pse}
             onChange={(v) => onUpdate(index, 'suggested_pse', v)}
             label={`${t('coach.planEditor.exerciseRow.suggestedPse')} · ${name}`}
@@ -728,6 +698,7 @@ export default function PlanExerciseRow({
 /** Títulos de las columnas; en el celular cada campo lleva el suyo. */
 export function PlanExerciseHeader() {
   const { t } = useTranslation()
+  const effortUnit = useEffortUnit()
   return (
     <div
       aria-hidden="true"
@@ -738,54 +709,8 @@ export function PlanExerciseHeader() {
       <span>{t('coach.planEditor.exerciseRow.reps')}</span>
       <span>{t('coach.planEditor.exerciseRow.load')}</span>
       <span>{t('coach.planEditor.exerciseRow.rest')}</span>
-      <span>{t('coach.planEditor.exerciseRow.pse')}</span>
+      <span>{t(`coach.planEditor.effort.${effortUnit}`)}</span>
       <span />
-    </div>
-  )
-}
-
-// La columna es angosta: se ve solo el número o el rango, y la lista nativa
-// (invisible, encima) muestra cada opción completa.
-function PseSelect({ value, onChange, label, className }) {
-  const { t } = useTranslation()
-  const known = !value || PSE_OPTIONS.includes(value) || PSE_POINTS.includes(value)
-  return (
-    <div
-      className={`${className} relative focus-within:ring-2 focus-within:ring-primary-300`}
-      title={value ? suggestedPseLabel(value, t) : undefined}
-    >
-      <span aria-hidden="true" className="block truncate">
-        {pseShort(value) || '–'}
-      </span>
-      <select
-        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-        aria-label={label}
-        value={value || ''}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        <option value="">–</option>
-        {!known && <option value={value}>{value}</option>}
-        <optgroup label={t('coach.planEditor.exerciseRow.psePoint')}>
-          {PSE_POINTS.map((p) => (
-            <option key={p} value={p}>
-              {/* En fuerza, PSE 8 equivale a dejar 2 repeticiones en reserva */}
-              {Number(p) >= 5
-                ? t('coach.planEditor.exerciseRow.pseWithRir', {
-                    pse: suggestedPseLabel(p, t),
-                    rir: 10 - Number(p),
-                  })
-                : suggestedPseLabel(p, t)}
-            </option>
-          ))}
-        </optgroup>
-        <optgroup label={t('coach.planEditor.exerciseRow.pseRange')}>
-          {PSE_OPTIONS.map((p) => (
-            <option key={p} value={p}>
-              {suggestedPseLabel(p, t)}
-            </option>
-          ))}
-        </optgroup>
-      </select>
     </div>
   )
 }

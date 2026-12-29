@@ -66,6 +66,17 @@ export function pseShort(value) {
   return String(value || '').match(/\(([^)]+)\)/)?.[1] || String(value || '')
 }
 
+/** Repeticiones en reserva que equivalen a una PSE: '8' → '2', '7-9' → '1-3'.
+ *  Solo desde PSE 5: más abajo la equivalencia deja de tener sentido. */
+export function pseToRir(value) {
+  const nums = pseShort(value).split('-').map(Number)
+  if (nums.some((n) => !(n >= 5 && n <= 10))) return ''
+  return nums
+    .map((n) => 10 - n)
+    .reverse()
+    .join('-')
+}
+
 // Texto para la persona: rango traducido, número con su palabra, o texto libre.
 export function suggestedPseLabel(value, t) {
   if (PSE_OPTION_KEY[value]) return t(`workout.suggestedPseValue.${PSE_OPTION_KEY[value]}`)
@@ -647,6 +658,8 @@ export function emptyPlanExercise(section) {
     // %RM (v39). Solo aplican con weight_mode === 'pct_1rm'.
     pct_1rm: '',
     rm_reference_exercise_id: null,
+    // Cambios por semana (v95, ver weekTargets.js)
+    week_targets: {},
   }
 }
 
@@ -706,6 +719,7 @@ export function dbExToUIEx(ex) {
     // %RM (v39)
     pct_1rm: ex.pct_1rm != null ? String(ex.pct_1rm) : '',
     rm_reference_exercise_id: ex.rm_reference_exercise_id ?? null,
+    week_targets: ex.week_targets || {},
   }
 }
 
@@ -745,6 +759,7 @@ export function uiExToDBEx(ex, planId, section, index, blockId = null) {
         : null,
     rm_reference_exercise_id:
       ex.weight_mode === 'pct_1rm' ? ex.rm_reference_exercise_id || null : null,
+    week_targets: ex.week_targets || {},
   }
 }
 

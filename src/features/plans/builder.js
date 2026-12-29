@@ -76,6 +76,22 @@ export function cloneBlock(block, section = block.section) {
   }
 }
 
+/** Cambia la cantidad de series y ajusta reps y kilos: las nuevas repiten la última. */
+export function resizeSets(ex, value) {
+  const n = parseInt(value) || 0
+  const fit = (arr) => {
+    const list = arr || []
+    if (n === 0) return ['']
+    if (n <= list.length) return list.slice(0, n)
+    return [...list, ...Array(n - list.length).fill(list[list.length - 1] || '')]
+  }
+  return {
+    suggested_sets: value,
+    suggested_reps_array: fit(ex.suggested_reps_array),
+    suggested_weights_array: fit(ex.suggested_weights_array),
+  }
+}
+
 const reindex = (blocks) => blocks.map((b, i) => ({ ...b, order_index: i }))
 
 export function addBlockTo(planBlocks, section, type, exerciseId = null) {

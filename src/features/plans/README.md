@@ -39,23 +39,26 @@ plans/
 
 `helpers.js` es importado por **10+ archivos** porque encapsula la lógica de logs de entrenamiento (weight_mode, unilateral, parseReps, volumen):
 
-| Consumidor | Importa |
-|---|---|
-| Workouts (`TodayWorkoutPage`, `EvalWorkoutPage`, `HistoryPage`) | `borgColor`, `parseReps`, `readLogReps`, `readLogWeights`, `getEffectiveWeightMode`, `getEffectiveUnilateral`, `WEIGHT_MODES`, `REPS_UNITS`, `DAY_SECTION_IDS`, `SECTION_LABELS`, `groupExercisesIntoBlocks`, `blockDisplayTitle`, `suggestNextDay` |
-| Progress (`ProgressPage`, `StudentProgressTab`, `StudentProgressTableView`) | `borgColor`, `BORG_LABELS`, `maxWeightOfLog`, `calculateLogVolume`, `getEffectiveWeightMode`, `getEffectiveUnilateral` |
-| Dashboards (`CoachDashboard`) | helpers de logs |
-| Workout block run cards (`AerobicBlockRunCard`, `CircuitBlockRunCard`) | helpers de blocks |
-| Logs (`StudentLogsTab`) | helpers de lectura |
+| Consumidor                                                                  | Importa                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workouts (`TodayWorkoutPage`, `EvalWorkoutPage`, `HistoryPage`)             | `borgColor`, `parseReps`, `readLogReps`, `readLogWeights`, `getEffectiveWeightMode`, `getEffectiveUnilateral`, `WEIGHT_MODES`, `REPS_UNITS`, `DAY_SECTION_IDS`, `SECTION_LABELS`, `groupExercisesIntoBlocks`, `blockDisplayTitle`, `suggestNextDay` |
+| Progress (`ProgressPage`, `StudentProgressTab`, `StudentProgressTableView`) | `borgColor`, `BORG_LABELS`, `maxWeightOfLog`, `calculateLogVolume`, `getEffectiveWeightMode`, `getEffectiveUnilateral`                                                                                                                              |
+| Dashboards (`CoachDashboard`)                                               | helpers de logs                                                                                                                                                                                                                                     |
+| Workout block run cards (`AerobicBlockRunCard`, `CircuitBlockRunCard`)      | helpers de blocks                                                                                                                                                                                                                                   |
+| Logs (`StudentLogsTab`)                                                     | helpers de lectura                                                                                                                                                                                                                                  |
 
 `assignmentHelpers.js`:
+
 - `MonthlyCalendar`, `useCoachCalendarData` (dashboard del coach)
 - `StudentsPage`, `StudentPlansTab`
 - `StudentEvaluationsTab` (asigna evaluaciones via mismo RPC)
 
 `typeFilters.js`:
+
 - `ProgressPage`, `StudentProgressTab`
 
 `DeletePlanModal`:
+
 - `PlansPage`, `PlanDetailPage` (internos)
 - `EvaluationsPage`, `EvaluationDetailPage` (cross-feature — evaluaciones son un tipo de plan con `plan_type='evaluation'`)
 
@@ -84,6 +87,7 @@ import EditPlanPage from '@/features/plans/pages/EditPlanPage'
 - **No INSERT directo en `plan_assignments` con `plan_id` apuntando a una plantilla.** El trigger `trg_pa_forbid_template` lo rechaza. Usar `assignTemplateToStudent(supabase, {...})` que clona la plantilla a una instancia personal del alumno y crea el assignment en una transacción atómica.
 - **No borrar `plans` directamente.** Los DELETE pasan por `DeletePlanModal` que valida si hay logs/sessions dependientes y propone soft-delete (`archived = true`) cuando hay datos.
 - **`plan_type='evaluation'` es un caso especial.** Los planes de evaluación tienen `parent_plan_id` apuntando al plan de training relacionado. La lógica vive en `assignmentHelpers.groupEvaluationAssignments`.
+- **Cambios por semana (v95):** `plan_exercises.week_targets` guarda solo lo que cambia después de la semana 1. Leer siempre con `weekTargets.js` (`exerciseForWeek` / `exerciseForDate`), nunca el jsonb directo. Los cambios de semanas futuras no entran en el historial de prescripción (doc 48).
 - **`weight_mode` y `unilateral`** se resuelven en cascada: log → plan_exercise → exercise. Usar `getEffectiveWeightMode` y `getEffectiveUnilateral` para no repetir la lógica.
 
 ## Cuándo tocar qué
@@ -96,14 +100,14 @@ import EditPlanPage from '@/features/plans/pages/EditPlanPage'
 
 ## Tamaño y deuda
 
-| Archivo | LOC | Deuda |
-|---|--:|---|
-| `helpers.js` | 811 | Candidato a partir por dominio (logs vs blocks vs weight_mode vs sugerencias). Hoy todo en uno. |
-| `assignmentHelpers.js` | 659 | Idem — mezcla agrupado de evaluaciones, mapeo de estados, RPC wrapper. |
-| `pages/EditPlanPage.jsx` | 997 | Similar a CreatePlanPage; mucha duplicación. Considerar hook común `usePlanForm()`. |
-| `pages/PlanDetailPage.jsx` | 1013 | Render del plan + tabs + carga de stats agregadas. |
-| `pages/CreatePlanPage.jsx` | 883 | Ver EditPlanPage. |
-| `pages/StudentPlansTab.jsx` | 857 | Listado + asignar + reemplazar — bien delimitado. |
+| Archivo                     |  LOC | Deuda                                                                                           |
+| --------------------------- | ---: | ----------------------------------------------------------------------------------------------- |
+| `helpers.js`                |  811 | Candidato a partir por dominio (logs vs blocks vs weight_mode vs sugerencias). Hoy todo en uno. |
+| `assignmentHelpers.js`      |  659 | Idem — mezcla agrupado de evaluaciones, mapeo de estados, RPC wrapper.                          |
+| `pages/EditPlanPage.jsx`    |  997 | Similar a CreatePlanPage; mucha duplicación. Considerar hook común `usePlanForm()`.             |
+| `pages/PlanDetailPage.jsx`  | 1013 | Render del plan + tabs + carga de stats agregadas.                                              |
+| `pages/CreatePlanPage.jsx`  |  883 | Ver EditPlanPage.                                                                               |
+| `pages/StudentPlansTab.jsx` |  857 | Listado + asignar + reemplazar — bien delimitado.                                               |
 
 ## Lo que NO meter acá
 

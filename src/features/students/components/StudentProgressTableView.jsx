@@ -22,6 +22,7 @@ import {
 import { format, parseISO } from 'date-fns'
 import { SKIP_REASON_LABEL, SKIP_REASON_SHORT } from '@/features/workouts/completionRules'
 import { optionalCountOf } from '@/features/plans/optionalDays'
+import { exerciseForDate } from '@/features/plans/weekTargets'
 import {
   parseReps,
   displayReps,
@@ -340,7 +341,7 @@ export default function StudentProgressTableView({
       try {
         const { data: assigns, error: assignErr } = await supabase
           .from('plan_assignments')
-          .select('plan_id, active')
+          .select('plan_id, active, start_date, plan:plans!plan_id(duration_weeks)')
           .eq('student_id', studentId)
         if (assignErr) throw assignErr
         const activeIds = new Set((assigns || []).filter((a) => a.active).map((a) => a.plan_id))
@@ -371,7 +372,7 @@ export default function StudentProgressTableView({
             `
             id, plan_id, section, block_label, order_index, block_id,
             suggested_sets, suggested_reps, suggested_weight, suggested_weights,
-            suggested_pse, rest_time, extra_notes,
+            suggested_pse, week_targets, rest_time, extra_notes,
             weight_mode, unilateral,
             exercise:exercises!exercise_id(id, name, muscle_group, default_weight_mode, default_unilateral)
           `
@@ -379,7 +380,24 @@ export default function StudentProgressTableView({
           .in('plan_id', planIds)
           .order('order_index', { ascending: true })
         if (cancelled) return
-        setPlanExercises(pex || [])
+        // El plan vigente muestra lo indicado para esta semana; los anteriores,
+        // lo de la semana 1.
+        const activeByPlan = new Map(
+          (assigns || []).filter((a) => a.active).map((a) => [a.plan_id, a])
+        )
+        const today = format(new Date(), 'yyyy-MM-dd')
+        setPlanExercises(
+          (pex || []).map((ex) => {
+            const a = activeByPlan.get(ex.plan_id)
+            return a
+              ? exerciseForDate(ex, {
+                  startDate: a.start_date,
+                  durationWeeks: a.plan?.duration_weeks,
+                  date: today,
+                })
+              : ex
+          })
+        )
 
         // v53 — los bloques del plan: los de fuerza dan el orden de sus
         // ejercicios dentro de la sección; los aeróbicos y circuitos son

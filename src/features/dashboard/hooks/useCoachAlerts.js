@@ -1,4 +1,5 @@
 import { isOptionalLog } from '@/features/plans/optionalDays'
+import { exerciseForDate } from '@/features/plans/weekTargets'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchAllRows } from '@/lib/fetchAllRows'
@@ -81,9 +82,9 @@ export default function useCoachAlerts() {
                 `
               id, name, next_payment_due,
               plan_assignments:plan_assignments!student_id(
-                id, active, status, plan_type, start_date, closed_at,
+                id, plan_id, active, status, plan_type, start_date, closed_at,
                 expected_end_date, expected_end_source,
-                plan:plans!plan_id(plan_type, title, sessions_per_week)
+                plan:plans!plan_id(plan_type, title, sessions_per_week, duration_weeks)
               )
             `
               )
@@ -95,12 +96,13 @@ export default function useCoachAlerts() {
               supabase
                 .from('workout_logs')
                 .select(
-                  `id, student_id, logged_date, perceived_difficulty, actual_weight, plan_exercise_id,
+                  `id, student_id, logged_date, perceived_difficulty, actual_weight, plan_id, plan_exercise_id,
                  status, skip_reason,
                  plan:plans!plan_id(optional_days),
                  plan_exercise:plan_exercises!plan_exercise_id(
                    section,
                    suggested_pse,
+                   week_targets,
                    exercise:exercises!exercise_id(id, name)
                  )`
                 )
@@ -165,7 +167,7 @@ export default function useCoachAlerts() {
         // v54: una omisión declarada NO es entrenamiento. Sin este filtro,
         // omitir contaba como "entrenó" para inactividad, adherencia y
         // "entrenaron hoy". Las omisiones van aparte, a la alerta de molestia.
-        setLogs(logRows.filter(isTrainingActivity))
+        setLogs(withWeekPrescription(logRows.filter(isTrainingActivity), studentsRes.data))
         setSkippedLogs([
           ...logRows.filter(isLogSkipped).map((l) => ({
             student_id: l.student_id,
@@ -342,4 +344,25 @@ function addDaysSafe(date, n) {
   d.setHours(0, 0, 0, 0)
   d.setDate(d.getDate() + n)
   return d
+}
+
+// v95: en un plan con semanas, el esfuerzo indicado depende de cuándo entrenó.
+// Sin esto, una semana 3 pedida a PSE 9 saltaría como "por encima de lo indicado".
+function withWeekPrescription(logRows, students) {
+  const assignments = new Map()
+  for (const s of students || []) {
+    for (const a of s.plan_assignments || []) assignments.set(`${s.id}|${a.plan_id}`, a)
+  }
+  return logRows.map((l) => {
+    const a = assignments.get(`${l.student_id}|${l.plan_id}`)
+    if (!a || !l.plan_exercise) return l
+    return {
+      ...l,
+      plan_exercise: exerciseForDate(l.plan_exercise, {
+        startDate: a.start_date,
+        durationWeeks: a.plan?.duration_weeks,
+        date: l.logged_date,
+      }),
+    }
+  })
 }
